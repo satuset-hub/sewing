@@ -57,6 +57,13 @@ details[open] > summary { color: var(--color-primary); }
   max-width: 100%;
 }
 
+.modal-form-grid input[type="date"] {
+  box-sizing: border-box;
+  width: 100%;
+  inline-size: 100%;
+  max-inline-size: 100%;
+}
+
 .modal-form-grid input[type="date"]::-webkit-date-and-time-value {
   min-width: 0;
   text-align: start;

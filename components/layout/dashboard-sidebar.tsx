@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 const memberItems = [["/member", Gauge, "Ringkasan"], ["/member/kelas", CalendarDays, "Kelas Saya"], ["/member/daftar", Scissors, "Daftar Kelas"], ["/member/riwayat", History, "Riwayat Belajar"], ["/member/profil", UsersRound, "Profil"]] as const;
 const adminItems = [["/admin", Gauge, "Dashboard"], ["/admin/transaksi", WalletCards, "Transaksi"], ["/admin/order-jahit", Scissors, "Order Jahit"], ["/admin/kalender", CalendarDays, "Kalender"], ["/admin/tema", Palette, "Tema Kelas"], ["/admin/pendaftaran", ClipboardList, "Pendaftaran"], ["/admin/member", UsersRound, "Member"], ["/admin/pembayaran", CreditCard, "Pembayaran"], ["/admin/kehadiran", UserRoundCheck, "Kehadiran"], ["/admin/laporan", History, "Laporan"], ["/admin/pengaturan", Settings, "Pengaturan"]] as const;
-const priorityRoutes = new Set(["/admin", "/admin/transaksi", "/admin/pendaftaran"]);
+const priorityRoutes = new Set(["/admin", "/admin/transaksi", "/admin/order-jahit", "/admin/pendaftaran"]);
 
 function NavigationIndicator() {
   const { pending } = useLinkStatus();

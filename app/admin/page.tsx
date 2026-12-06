@@ -2,10 +2,12 @@ import Link from "next/link";
 import { ArrowDownCircle, ArrowUpCircle, CalendarCheck2, CalendarClock, ClipboardList, CreditCard, Hourglass, PiggyBank, Plus, UsersRound, WalletCards } from "lucide-react";
 import { StatsCard } from "@/components/admin/stats-card";
 import { MonthFilter } from "@/components/admin/month-filter";
+import { CashTransactionForm } from "@/components/admin/cash-transaction-form";
+import { SewingOrderForm } from "@/components/admin/sewing-order-form";
+import { ModalButton } from "@/components/ui/modal";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateID, formatRupiah } from "@/lib/utils";
@@ -64,7 +66,12 @@ export default async function AdminDashboard({ searchParams }: { searchParams: S
       <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
           {[["week", "Minggu ini"], ["month", "Bulanan"], ["all", "Semua"]].map(([value, label]) => <Link key={value} href={`/admin?period=${value}${value === "month" ? `&month=${month}` : ""}#keuangan`} className={`rounded-full border px-4 py-2 text-xs font-semibold ${period === value ? "border-primary bg-primary text-white" : "bg-white hover:bg-cream"}`}>{label}</Link>)}
           {period === "month" && <MonthFilter month={month} />}
-          <Button asChild size="sm"><Link href="/admin/transaksi?tambah=1"><Plus className="size-4"/>Tambah Transaksi</Link></Button>
+          <ModalButton size="sm" title="Tambah transaksi" label="Tambah Transaksi" icon={<Plus className="size-4" />}>
+            <CashTransactionForm today={today} period={period} month={month} />
+          </ModalButton>
+          <ModalButton size="sm" title="Tambah Order Jahit" label="Tambah Order" icon={<Plus className="size-4" />}>
+            <SewingOrderForm />
+          </ModalButton>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatsCard icon={ArrowUpCircle} label={`Pemasukan · ${range.label}`} value={formatRupiah(income)} />

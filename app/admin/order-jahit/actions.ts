@@ -52,7 +52,7 @@ export async function createSewingOrder(_: string, form: FormData): Promise<stri
   });
   if (error) return "Order belum berhasil disimpan. Coba lagi.";
   revalidatePath("/admin/order-jahit");
-  redirect("/admin/order-jahit?saved=1");
+  redirect(`/admin/order-jahit?saved=${crypto.randomUUID()}`);
 }
 
 export async function updateSewingOrderStatus(form: FormData) {

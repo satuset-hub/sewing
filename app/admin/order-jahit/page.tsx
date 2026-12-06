@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { Plus } from "lucide-react";
 import { SewingOrderForm } from "@/components/admin/sewing-order-form";
 import { PageHeader } from "@/components/shared/page-header";
 import { SubmitButton } from "@/components/shared/submit-button";
-import { Button } from "@/components/ui/button";
-import { RouteModal } from "@/components/ui/modal";
+import { ModalButton, RouteModal } from "@/components/ui/modal";
 import { requireAdmin } from "@/lib/auth";
 import { sewingMeasurements, sewingStatuses } from "@/lib/sewing-order";
 import { createClient } from "@/lib/supabase/server";
@@ -39,7 +37,9 @@ export default async function SewingOrdersPage({ searchParams }: {
   return <>
     <div className="flex flex-wrap items-start justify-between gap-3">
       <PageHeader title="Order Jahit" />
-      <Button asChild><Link href="/admin/order-jahit?tambah=1" scroll={false}><Plus className="size-4" />Tambah Order</Link></Button>
+      <ModalButton key={params.saved} title="Tambah Order Jahit" label="Tambah Order" icon={<Plus className="size-4" />}>
+        <SewingOrderForm />
+      </ModalButton>
     </div>
     {(params.saved || params.statusSaved) && <p role="status" className="mb-4 rounded-xl bg-green-50 p-4 text-sm text-green-700">
       {params.saved ? "Order berhasil disimpan." : "Status order berhasil diperbarui."}

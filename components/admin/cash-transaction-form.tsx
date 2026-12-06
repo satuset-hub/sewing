@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Camera, FolderOpen, Save, Upload } from "lucide-react";
-import { saveCashTransactionAction } from "@/app/actions";
+import { getCashTransactionCategories, saveCashTransactionAction } from "@/app/actions";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,21 @@ export function CashTransactionForm({ today, period, month }: { today: string; p
   const [uploadMenuOpen, setUploadMenuOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState("");
   const [scanMessage, setScanMessage] = useState("");
+  const [transactionType, setTransactionType] = useState<"INCOME" | "EXPENSE">("EXPENSE");
+  const [categories, setCategories] = useState<string[]>([]);
+  const [category, setCategory] = useState("");
+  const [customCategory, setCustomCategory] = useState(false);
+  const [categoryStatus, setCategoryStatus] = useState<"loading" | "ready" | "error">("loading");
+
+  useEffect(() => {
+    let active = true;
+    void getCashTransactionCategories().then((values) => {
+      if (!active) return;
+      setCategories(values);
+      setCategoryStatus("ready");
+    }, () => { if (active) setCategoryStatus("error"); });
+    return () => { active = false; };
+  }, []);
 
   async function scanReceipt(file: File) {
     const form = formRef.current;
@@ -38,8 +53,7 @@ export function CashTransactionForm({ today, period, month }: { today: string; p
       if (result.amount) form.amount.value = String(Math.round(result.amount));
       if (result.transactionDate && /^\d{4}-\d{2}-\d{2}$/.test(result.transactionDate)) form.transactionDate.value = result.transactionDate;
       if (result.description) form.description.value = result.description.slice(0, 200);
-      form.category.value = result.category;
-      form.transactionType.value = "EXPENSE";
+      setCategory(result.category);
       setScanMessage(result.amount ? "Hasil OCR sudah diisikan. Periksa kembali sebelum menyimpan." : "Foto terpilih, tetapi baris TOTAL belum dikenali. Lengkapi nominal secara manual.");
     } catch (error) {
       console.error("Local receipt OCR failed", error);
@@ -68,17 +82,39 @@ export function CashTransactionForm({ today, period, month }: { today: string; p
   return <form ref={formRef} action={saveCashTransactionAction} className="modal-form-grid">
     <input type="hidden" name="period" value={period} />
     <input type="hidden" name="month" value={month} />
-    <div>
-      <Label htmlFor="transactionType">Jenis</Label>
-      <select id="transactionType" name="transactionType" defaultValue="EXPENSE" className="h-11 w-full rounded-xl border bg-white px-3 text-sm" required>
-        <option value="INCOME">Uang masuk</option><option value="EXPENSE">Uang keluar</option>
-      </select>
+    <input type="hidden" name="transactionType" value={transactionType} />
+    <div role="group" aria-label="Jenis transaksi" className="modal-form-wide flex justify-end gap-2">
+      <Button type="button" aria-pressed={transactionType === "INCOME"} onClick={() => setTransactionType("INCOME")}
+        className={transactionType === "INCOME" ? "bg-green-700 text-white hover:bg-green-800" : "border border-green-200 bg-green-50 text-green-800 hover:bg-green-100"}>
+        Masuk
+      </Button>
+      <Button type="button" aria-pressed={transactionType === "EXPENSE"} onClick={() => setTransactionType("EXPENSE")}
+        className={transactionType === "EXPENSE" ? "bg-red-700 text-white hover:bg-red-800" : "border border-red-200 bg-red-50 text-red-800 hover:bg-red-100"}>
+        Keluar
+      </Button>
     </div>
-    <div className="min-w-0"><Label htmlFor="transactionDate">Tanggal</Label><Input className="block min-w-0 max-w-full" id="transactionDate" name="transactionDate" type="date" defaultValue={today} required /></div>
-    <div><Label htmlFor="amount">Nominal</Label><Input id="amount" name="amount" type="number" inputMode="numeric" min="1" max="9999999999" step="1" placeholder="Contoh: 150000" required /></div>
-    <div>
-      <Label htmlFor="category">Kategori</Label><Input id="category" name="category" list="cash-categories" maxLength={50} placeholder="Bahan / Jasa jahit" required />
-      <datalist id="cash-categories"><option value="Kursus"/><option value="Jasa jahit"/><option value="Bahan"/><option value="Operasional"/><option value="Gaji / Honor"/><option value="Lainnya"/></datalist>
+    <div className="modal-form-wide">
+      <Label htmlFor="transactionDate">Tanggal</Label>
+      <Input id="transactionDate" name="transactionDate" type="date" defaultValue={today} required />
+    </div>
+    <div className="modal-form-wide"><Label htmlFor="amount">Nominal</Label><Input id="amount" name="amount" type="number" inputMode="numeric" min="1" max="9999999999" step="1" placeholder="Contoh: 150000" required /></div>
+    <div className="modal-form-wide">
+      <Label htmlFor="category-choice">Kategori</Label>
+      <select id="category-choice" className="h-11 w-full rounded-xl border bg-white px-3 text-sm" required
+        value={customCategory ? "__new" : category} onChange={(event) => {
+          const value = event.currentTarget.value;
+          setCustomCategory(value === "__new");
+          setCategory(value === "__new" ? "" : value);
+        }}>
+        <option value="">{categoryStatus === "loading" ? "Memuat kategori…" : "Pilih kategori"}</option>
+        {category && !customCategory && !categories.includes(category) && <option value={category}>{category}</option>}
+        {categories.map((value) => <option key={value} value={value}>{value}</option>)}
+        <option value="__new">+ Kategori baru</option>
+      </select>
+      {customCategory
+        ? <Input name="category" aria-label="Kategori baru" className="mt-2" minLength={2} maxLength={50} value={category} onChange={(event) => setCategory(event.target.value)} required />
+        : <input type="hidden" name="category" value={category} />}
+      {categoryStatus === "error" && <p className="mt-2 text-xs text-muted">Kategori tersimpan belum dapat dimuat. Kamu bisa mengisi kategori baru.</p>}
     </div>
     <div className="modal-form-wide"><Label htmlFor="description">Keterangan</Label><Input id="description" name="description" minLength={2} maxLength={200} placeholder="Contoh: Beli benang dan resleting" required /></div>
 

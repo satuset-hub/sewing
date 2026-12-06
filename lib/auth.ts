@@ -19,9 +19,15 @@ export async function requireMember() {
   return auth;
 }
 
-export async function requireAdmin() {
-  const auth = await getCurrentUser();
-  if (!auth?.user) redirect("/login?next=/admin");
-  if (auth.profile?.role !== "admin") redirect("/member?error=forbidden");
-  return auth;
-}
+export const requireAdmin = cache(async () => {
+  if (!getSupabaseEnv().configured) redirect("/login?next=/admin");
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  const id = data?.claims.sub;
+  if (error || !id) redirect("/login?next=/admin");
+
+  const { data: profile } = await supabase.from("profiles")
+    .select("role,full_name").eq("id", id).single();
+  if (profile?.role !== "admin") redirect("/member?error=forbidden");
+  return { user: { id }, profile };
+});

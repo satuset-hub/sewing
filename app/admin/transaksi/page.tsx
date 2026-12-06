@@ -5,7 +5,7 @@ import { CashTransactionForm } from "@/components/admin/cash-transaction-form";
 import { DeleteCashTransaction } from "@/components/admin/delete-cash-transaction";
 import { MonthFilter } from "@/components/admin/month-filter";
 import { PageHeader } from "@/components/shared/page-header";
-import { RouteModal } from "@/components/ui/modal";
+import { ModalButton, RouteModal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SubmitButton } from "@/components/shared/submit-button";
@@ -13,7 +13,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateID, formatRupiah } from "@/lib/utils";
 
-type SearchParams = Promise<{ period?: string; month?: string; cashSaved?: string; cashError?: string; edit?: string; tambah?: string }>;
+type SearchParams = Promise<{ period?: string; month?: string; cashSaved?: string; cashError?: string; edit?: string; tambah?: string; addResult?: string }>;
 type CashRow = { id: string; transaction_type: "INCOME" | "EXPENSE"; transaction_date: string; amount: number | string; category: string; description: string; receipt_path: string | null; created_at: string; sewing_order_id: string | null };
 
 function dateKey(date: Date) { return date.toISOString().slice(0, 10); }
@@ -80,14 +80,17 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           <input type="hidden" name="transactionId" value={editing.id} />
           <input type="hidden" name="period" value={period} />
           <input type="hidden" name="month" value={month} />
+          <label className="modal-form-wide text-sm font-semibold">
+            Tanggal
+            <Input className="mt-1" name="transactionDate" type="date" defaultValue={editing.date} required />
+          </label>
           <label className="text-sm font-semibold">Jenis
             <select name="transactionType" defaultValue={editing.type} className="mt-1 h-11 w-full rounded-xl border bg-white px-3">
               <option value="INCOME">Uang masuk</option><option value="EXPENSE">Uang keluar</option>
             </select>
           </label>
-          <label className="block min-w-0 text-sm font-semibold">Tanggal<Input className="mt-1 block min-w-0 max-w-full" name="transactionDate" type="date" defaultValue={editing.date} required /></label>
           <label className="text-sm font-semibold">Nominal<Input className="mt-1" name="amount" type="number" min="0.01" max="9999999999" step="0.01" defaultValue={editing.amount} required /></label>
-          <label className="text-sm font-semibold">Kategori<Input className="mt-1" name="category" minLength={2} maxLength={50} defaultValue={editing.category} required /></label>
+          <label className="modal-form-wide text-sm font-semibold">Kategori<Input className="mt-1" name="category" minLength={2} maxLength={50} defaultValue={editing.category} required /></label>
           <label className="modal-form-wide text-sm font-semibold">Keterangan<Input className="mt-1" name="description" minLength={2} maxLength={200} defaultValue={editing.description} required /></label>
           <div className="modal-form-wide flex flex-wrap justify-end gap-2">
             <Button asChild variant="secondary"><Link href={listHref}>Batal</Link></Button>
@@ -105,7 +108,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <div className="flex flex-wrap items-center gap-2">
           {[["week", "Minggu ini"], ["month", "Bulanan"], ["all", "Semua"]].map(([value, label]) => <Link key={value} href={`/admin/transaksi?period=${value}${value === "month" ? `&month=${month}` : ""}#transaksi`} className={`rounded-full border px-4 py-2 text-xs font-semibold ${period === value ? "border-primary bg-primary text-white" : "bg-white hover:bg-cream"}`}>{label}</Link>)}
           {period === "month" && <MonthFilter month={month} />}
-          <Button asChild size="sm"><Link href={`${listHref}&tambah=1`} scroll={false}><Plus className="size-4" />Tambah Transaksi</Link></Button>
+          <ModalButton key={params.addResult} size="sm" title="Tambah transaksi" label="Tambah Transaksi" icon={<Plus className="size-4" />}>
+            <CashTransactionForm today={today} period={period} month={month} />
+          </ModalButton>
         </div>
       </div>
       <div className="overflow-x-auto"><table className="w-full min-w-[780px] text-left text-sm"><thead className="bg-cream text-xs text-muted"><tr>{["Tanggal", "Keterangan", "Kategori", "Sumber", "Masuk", "Keluar", "Bukti", "Aksi"].map((heading) => <th className="p-4" key={heading}>{heading}</th>)}</tr></thead><tbody>
