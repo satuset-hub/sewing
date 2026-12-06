@@ -51,12 +51,14 @@ export function SewingOrderForm() {
     <label className="text-sm font-semibold">No. HP
       <Input className="mt-1" name="phone" type="tel" maxLength={30} value={phone} readOnly={Boolean(selected?.phone)} onChange={(event) => setPhone(event.target.value)} />
     </label>
-    <label className="modal-form-wide text-sm font-semibold">Estimasi Selesai
-      <Input className="mt-1" name="estimatedDate" type="date" required />
-    </label>
-    <label className="modal-form-wide text-sm font-semibold">Nominal Order (Rp)
-      <Input className="mt-1" name="amount" type="number" inputMode="numeric" min={1} max={9999999999} step={1} required />
-    </label>
+    <div className="modal-form-wide modal-form-grid">
+      <label className="text-sm font-semibold">Estimasi Selesai
+        <Input className="mt-1" name="estimatedDate" type="date" required />
+      </label>
+      <label className="text-sm font-semibold">Nominal Order (Rp)
+        <Input className="mt-1" name="amount" type="number" inputMode="numeric" min={1} max={9999999999} step={1} required />
+      </label>
+    </div>
     <label className="modal-form-wide text-sm font-semibold">Deskripsi Orderan
       <textarea className="mt-1 w-full rounded-xl border bg-white p-3" name="description" rows={3} minLength={2} maxLength={1000} required />
     </label>

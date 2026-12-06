@@ -44,8 +44,12 @@ function CashTransactionForm({ today, period, month, transactionType }: CashForm
   const [scanMessage, setScanMessage] = useState("");
   const [categories, setCategories] = useState<string[]>([]);
   const [category, setCategory] = useState("");
-  const [customCategory, setCustomCategory] = useState(false);
+  const [showCategories, setShowCategories] = useState(false);
   const [categoryStatus, setCategoryStatus] = useState<"loading" | "ready" | "error">("loading");
+  const categoryQuery = category.trim().toLocaleLowerCase("id");
+  const matchingCategories = categoryQuery
+    ? categories.filter((value) => value.toLocaleLowerCase("id").includes(categoryQuery)).slice(0, 8)
+    : [];
 
   useEffect(() => {
     let active = true;
@@ -107,27 +111,42 @@ function CashTransactionForm({ today, period, month, transactionType }: CashForm
     <input type="hidden" name="period" value={period} />
     <input type="hidden" name="month" value={month} />
     <input type="hidden" name="transactionType" value={transactionType} />
-    <div className="modal-form-wide">
-      <Label htmlFor="transactionDate">Tanggal</Label>
-      <Input id="transactionDate" name="transactionDate" type="date" defaultValue={today} required />
+    <div className="modal-form-wide modal-form-grid">
+      <div>
+        <Label htmlFor="transactionDate">Tanggal</Label>
+        <Input id="transactionDate" name="transactionDate" type="date" defaultValue={today} required />
+      </div>
+      <div>
+        <Label htmlFor="amount">Nominal</Label>
+        <Input id="amount" name="amount" type="number" inputMode="numeric" min="1" max="9999999999" step="1" placeholder="Contoh: 150000" required />
+      </div>
     </div>
-    <div className="modal-form-wide"><Label htmlFor="amount">Nominal</Label><Input id="amount" name="amount" type="number" inputMode="numeric" min="1" max="9999999999" step="1" placeholder="Contoh: 150000" required /></div>
-    <div className="modal-form-wide">
-      <Label htmlFor="category-choice">Kategori</Label>
-      <select id="category-choice" className="h-11 w-full rounded-xl border bg-white px-3 text-sm" required
-        value={customCategory ? "__new" : category} onChange={(event) => {
-          const value = event.currentTarget.value;
-          setCustomCategory(value === "__new");
-          setCategory(value === "__new" ? "" : value);
-        }}>
-        <option value="">{categoryStatus === "loading" ? "Memuat kategori…" : "Pilih kategori"}</option>
-        {category && !customCategory && !categories.includes(category) && <option value={category}>{category}</option>}
-        {categories.map((value) => <option key={value} value={value}>{value}</option>)}
-        <option value="__new">+ Kategori baru</option>
-      </select>
-      {customCategory
-        ? <Input name="category" aria-label="Kategori baru" className="mt-2" minLength={2} maxLength={50} value={category} onChange={(event) => setCategory(event.target.value)} required />
-        : <input type="hidden" name="category" value={category} />}
+    <div className="modal-form-wide" onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setShowCategories(false);
+    }} onKeyDown={(event) => {
+      if (event.key === "Escape" && showCategories && matchingCategories.length > 0) {
+        event.preventDefault();
+        setShowCategories(false);
+      }
+    }}>
+      <Label htmlFor="category">Kategori</Label>
+      <Input id="category" name="category" autoComplete="off" minLength={2} maxLength={50}
+        placeholder="Ketik kategori" value={category} required
+        onFocus={() => setShowCategories(true)}
+        onChange={(event) => {
+          setCategory(event.currentTarget.value);
+          setShowCategories(true);
+        }} />
+      {showCategories && matchingCategories.length > 0 &&
+        <ul aria-label="Saran kategori" className="mt-1 max-h-40 overflow-y-auto rounded-xl border bg-white">
+          {matchingCategories.map((value) => <li key={value}>
+            <button type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-cream focus-visible:bg-cream"
+              onClick={() => {
+                setCategory(value);
+                setShowCategories(false);
+              }}>{value}</button>
+          </li>)}
+        </ul>}
       {categoryStatus === "error" && <p className="mt-2 text-xs text-muted">Kategori tersimpan belum dapat dimuat. Kamu bisa mengisi kategori baru.</p>}
     </div>
     <div className="modal-form-wide"><Label htmlFor="description">Keterangan</Label><Input id="description" name="description" minLength={2} maxLength={200} placeholder="Contoh: Beli benang dan resleting" required /></div>
