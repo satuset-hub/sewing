@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownCircle, ArrowUpCircle, CalendarCheck2, CalendarClock, ClipboardList, CreditCard, Hourglass, PiggyBank, Plus, UsersRound, WalletCards } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, CalendarCheck2, CalendarClock, ClipboardList, CreditCard, Hourglass, PiggyBank, Plus, Scissors, UsersRound, WalletCards } from "lucide-react";
 import { StatsCard } from "@/components/admin/stats-card";
 import { MonthFilter } from "@/components/admin/month-filter";
 import { CashTransactionModal } from "@/components/admin/cash-transaction-form";
@@ -11,7 +11,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { sewingStatusColors, type SewingOrder } from "@/lib/sewing-order";
-import { formatDateID, formatRupiah } from "@/lib/utils";
+import { formatDateID } from "@/lib/utils";
+import { adminFinanceCards, type AdminFinanceSummary } from "@/lib/admin-finance";
 
 type SearchParams = Promise<{ period?: string; month?: string }>;
 
@@ -32,7 +33,7 @@ function periodRange(today: string, period: string, month: string) {
   return { start: `${month}-01`, end: calendarDate(end), label };
 }
 
-type DashboardSummary = { members: number; bookings: number; new_bookings: number; awaiting_payment: number; payment_review: number; confirmed: number; today_classes: number; period_course_income: number; period_manual_income: number; period_expense: number; current_balance: number };
+type DashboardSummary = AdminFinanceSummary & { members: number; bookings: number; new_bookings: number; awaiting_payment: number; payment_review: number; confirmed: number; today_classes: number };
 
 export default async function AdminDashboard({ searchParams }: { searchParams: SearchParams }) {
   await requireAdmin();
@@ -43,24 +44,26 @@ export default async function AdminDashboard({ searchParams }: { searchParams: S
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month || "") ? String(params.month) : today.slice(0, 7);
   const range = periodRange(today, period, month);
 
-  const [summaryResult, recent, upcoming, sewing] = await Promise.all([
+  const [summaryResult, recent, upcoming, sewing, customerCount, orderCount] = await Promise.all([
     supabase.rpc("admin_dashboard_summary", { p_start: range.start, p_end: range.end }),
     supabase.from("bookings").select("id,booking_code,status,created_at,profiles(full_name),class_themes(title)").order("created_at", { ascending: false }).limit(6),
     supabase.from("class_dates").select("class_date,start_time,capacity,class_themes(title),bookings(id,status)").gte("class_date", today).order("class_date").limit(5),
     supabase.from("sewing_orders").select("id,estimated_date,description,status,sewing_customers(name)")
       .neq("status", "SELESAI").order("estimated_date").order("created_at").limit(5),
+    supabase.from("sewing_customers").select("id", { count: "exact", head: true }),
+    supabase.from("sewing_orders").select("id", { count: "exact", head: true }),
   ]);
   const sewingOrders = (sewing.data ?? []) as unknown as (Pick<SewingOrder, "id" | "estimated_date" | "description" | "status"> & {
     sewing_customers: { name: string } | null;
   })[];
   const emptySummary: DashboardSummary = { members: 0, bookings: 0, new_bookings: 0, awaiting_payment: 0, payment_review: 0, confirmed: 0, today_classes: 0, period_course_income: 0, period_manual_income: 0, period_expense: 0, current_balance: 0 };
   const summary = { ...emptySummary, ...((summaryResult.data || {}) as Partial<DashboardSummary>) };
-  const income = Number(summary.period_course_income) + Number(summary.period_manual_income);
-  const expenses = Number(summary.period_expense);
-  const difference = income - expenses;
+  const finance = adminFinanceCards(summaryResult.data);
 
   const operationalStats = [
-    [UsersRound, "Total member", summary.members], [ClipboardList, "Total pendaftaran", summary.bookings],
+    [UsersRound, "Total Member & Customer", customerCount.count === null || summaryResult.error ? "—" : Number(summary.members) + customerCount.count],
+    [Scissors, "Total Order", orderCount.count ?? "—"],
+    [ClipboardList, "Total pendaftaran", summary.bookings],
     [Hourglass, "Booking baru", summary.new_bookings], [CreditCard, "Menunggu pembayaran", summary.awaiting_payment],
     [WalletCards, "Menunggu verifikasi", summary.payment_review], [CalendarCheck2, "Terkonfirmasi", summary.confirmed],
     [CalendarClock, "Kelas hari ini", summary.today_classes],
@@ -109,10 +112,10 @@ export default async function AdminDashboard({ searchParams }: { searchParams: S
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatsCard icon={ArrowUpCircle} label={`Pemasukan · ${range.label}`} value={formatRupiah(income)} />
-        <StatsCard icon={ArrowDownCircle} label={`Pengeluaran · ${range.label}`} value={formatRupiah(expenses)} />
-        <StatsCard icon={WalletCards} label={`Selisih kas · ${range.label}`} value={formatRupiah(difference)} />
-        <StatsCard icon={PiggyBank} label="Saldo kas saat ini" value={formatRupiah(summary.current_balance)} />
+        <StatsCard icon={ArrowUpCircle} label={`Pemasukan · ${range.label}`} value={finance.income} />
+        <StatsCard icon={ArrowDownCircle} label={`Pengeluaran · ${range.label}`} value={finance.expenses} />
+        <StatsCard icon={WalletCards} label={`Estimasi Pendapatan · ${range.label}`} value={finance.estimatedIncome} />
+        <StatsCard icon={PiggyBank} label="Saldo kas saat ini" value={finance.balance} />
       </div>
     </section>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{operationalStats.map(([Icon, label, value]) => <StatsCard key={label} icon={Icon} label={label} value={value}/>)}</div>

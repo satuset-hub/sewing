@@ -21,7 +21,7 @@ export function DeleteCashTransaction({ id, description, period, month }: {
       className="size-11 text-danger" onClick={() => dialogRef.current?.showModal()}>
       <Trash2 className="size-4" aria-hidden="true" />
     </Button>
-    <Modal title="Hapus transaksi?" dialogRef={dialogRef}>
+    <Modal compact title="Hapus transaksi?" dialogRef={dialogRef}>
       <form action={async (data) => {
         await deleteCashTransactionAction(data);
         dialogRef.current?.close();

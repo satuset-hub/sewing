@@ -223,20 +223,6 @@ function cashTransactionList(formData: FormData) {
   return params;
 }
 
-export async function getCashTransactionCategories(): Promise<string[]> {
-  await requireAdmin();
-  const supabase = await createClient();
-  const categories = new Set<string>();
-  const pageSize = 500;
-  for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await supabase.from("cash_transactions").select("category")
-      .order("id").range(offset, offset + pageSize - 1);
-    if (error) throw new Error("Kategori belum bisa dimuat.");
-    for (const row of data) categories.add(row.category.trim());
-    if (data.length < pageSize) break;
-  }
-  return [...categories].filter(Boolean).sort((a, b) => a.localeCompare(b, "id"));
-}
 
 function finishCashTransaction(formData: FormData, status: string, error?: string): never {
   const params = cashTransactionList(formData);

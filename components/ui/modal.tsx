@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { Button } from "./button";
 import { cn } from "@/lib/utils";
 
-export function Modal({ title, children, dialogRef, onClose, headerActions, dismissOnBackdrop = true, wide }: {
+export function Modal({ title, children, dialogRef, onClose, headerActions, dismissOnBackdrop = true, wide, compact }: {
   title: string;
   children: ReactNode;
   dialogRef: RefObject<HTMLDialogElement | null>;
@@ -14,6 +14,7 @@ export function Modal({ title, children, dialogRef, onClose, headerActions, dism
   headerActions?: ReactNode;
   dismissOnBackdrop?: boolean;
   wide?: boolean;
+  compact?: boolean;
 }) {
   const titleId = useId();
   const startedOnBackdrop = useRef(false);
@@ -25,9 +26,9 @@ export function Modal({ title, children, dialogRef, onClose, headerActions, dism
       startedOnBackdrop.current = false;
     }}
     className={cn("fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-visible rounded-2xl border bg-white text-espresso shadow-2xl backdrop:bg-black/45",
-      wide ? "max-w-6xl" : "max-w-3xl")}>
-    <div className="@container max-h-[89dvh] overflow-y-auto rounded-2xl p-5 sm:p-6">
-      <div className="mb-4 flex items-center justify-between gap-2">
+      compact ? "max-w-sm" : wide ? "max-w-6xl" : "max-w-3xl")}>
+    <div className={cn("@container max-h-[89dvh] overflow-y-auto rounded-2xl", compact ? "p-4 sm:p-5" : "p-5 sm:p-6")}>
+      <div className={cn("flex items-center justify-between gap-2", compact ? "mb-2" : "mb-4")}>
         <h2 id={titleId} className="min-w-0 font-serif text-lg font-bold sm:text-xl">{title}</h2>
         <div className="flex shrink-0 items-center gap-1">
           {headerActions}
@@ -67,8 +68,8 @@ export function ModalButton({ title, label, icon, children, size, headerActions,
   </>;
 }
 
-export function RouteModal({ title, closeHref, children, headerActions, dismissOnBackdrop, wide }: {
-  title: string; closeHref: string; children: ReactNode; headerActions?: ReactNode; dismissOnBackdrop?: boolean; wide?: boolean;
+export function RouteModal({ title, closeHref, children, headerActions, dismissOnBackdrop, wide, compact }: {
+  title: string; closeHref: string; children: ReactNode; headerActions?: ReactNode; dismissOnBackdrop?: boolean; wide?: boolean; compact?: boolean;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const router = useRouter();
@@ -76,7 +77,7 @@ export function RouteModal({ title, closeHref, children, headerActions, dismissO
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
-  return <Modal title={title} dialogRef={dialogRef} headerActions={headerActions} dismissOnBackdrop={dismissOnBackdrop} wide={wide}
+  return <Modal title={title} dialogRef={dialogRef} headerActions={headerActions} dismissOnBackdrop={dismissOnBackdrop} wide={wide} compact={compact}
     onClose={() => router.replace(closeHref, { scroll: false })}>
     {children}
   </Modal>;

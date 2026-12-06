@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Camera, FolderOpen, Plus, Save, Upload } from "lucide-react";
-import { getCashTransactionCategories, saveCashTransactionAction } from "@/app/actions";
+import { saveCashTransactionAction } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,18 +48,23 @@ function CashTransactionForm({ today, period, month, transactionType }: CashForm
   const [showCategories, setShowCategories] = useState(false);
   const [categoryStatus, setCategoryStatus] = useState<"loading" | "ready" | "error">("loading");
   const categoryQuery = category.trim().toLocaleLowerCase("id");
-  const matchingCategories = categoryQuery
-    ? categories.filter((value) => value.toLocaleLowerCase("id").includes(categoryQuery)).slice(0, 8)
-    : [];
+  const matchingCategories = categories.filter((value) => value.toLocaleLowerCase("id").includes(categoryQuery)).slice(0, 8);
 
   useEffect(() => {
-    let active = true;
-    void getCashTransactionCategories().then((values) => {
-      if (!active) return;
-      setCategories(values);
-      setCategoryStatus("ready");
-    }, () => { if (active) setCategoryStatus("error"); });
-    return () => { active = false; };
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch("/api/admin/form-options?type=categories", { signal: controller.signal });
+        if (!response.ok) throw new Error("Kategori belum dapat dimuat.");
+        const values: string[] = await response.json();
+        if (controller.signal.aborted) return;
+        setCategories(values);
+        setCategoryStatus("ready");
+      } catch {
+        if (!controller.signal.aborted) setCategoryStatus("error");
+      }
+    })();
+    return () => controller.abort();
   }, []);
 
   async function scanReceipt(file: File) {
@@ -130,7 +135,7 @@ function CashTransactionForm({ today, period, month, transactionType }: CashForm
       </div>
     </div>
     <div className="modal-form-wide" onBlur={(event) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setShowCategories(false);
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setShowCategories(false);
     }} onKeyDown={(event) => {
       if (event.key === "Escape" && showCategories && matchingCategories.length > 0) {
         event.preventDefault();
@@ -149,6 +154,7 @@ function CashTransactionForm({ today, period, month, transactionType }: CashForm
         <ul aria-label="Saran kategori" className="mt-1 max-h-40 overflow-y-auto rounded-xl border bg-white">
           {matchingCategories.map((value) => <li key={value}>
             <button type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-cream focus-visible:bg-cream"
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 setCategory(value);
                 setShowCategories(false);
@@ -156,6 +162,9 @@ function CashTransactionForm({ today, period, month, transactionType }: CashForm
           </li>)}
         </ul>}
       {categoryStatus === "error" && <p className="mt-2 text-xs text-muted">Kategori tersimpan belum dapat dimuat. Kamu bisa mengisi kategori baru.</p>}
+      {showCategories && categoryStatus !== "error" && !matchingCategories.length && <p role="status" className="mt-2 text-xs text-muted">
+        {categoryStatus === "loading" ? "Memuat kategori…" : "Belum ada kategori yang cocok. Kamu bisa mengetik kategori baru."}
+      </p>}
     </div>
     <div className="modal-form-wide"><Label htmlFor="description">Keterangan</Label><Input id="description" name="description" minLength={2} maxLength={200} placeholder="Contoh: Beli benang dan resleting" required /></div>
 

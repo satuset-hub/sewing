@@ -71,7 +71,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     <PageHeader eyebrow="Keuangan" title="Transaksi" description="Catat pemasukan dan pengeluaran, serta periksa pembayaran kursus yang masuk otomatis." />
     {(payments.error || cash.error) && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">Sebagian transaksi belum dapat dimuat.</p>}
     {params.cashSaved && <p role="status" className="mb-5 rounded-xl bg-green-50 p-4 text-sm text-green-700">{savedMessage}</p>}
-    {params.cashError && !editing && <RouteModal title="Peringatan" closeHref={listHref}>
+    {params.cashError && !editing && <RouteModal compact title="Peringatan" closeHref={listHref}>
       <p role="alert" className="text-sm">{params.cashError}</p>
     </RouteModal>}
     {editing && <RouteModal key={editing.id} title="Edit transaksi" closeHref={listHref} dismissOnBackdrop={false}>

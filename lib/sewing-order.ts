@@ -13,6 +13,7 @@ export type SewingOrder = {
   estimated_date: string;
   description: string;
   amount: number;
+  deposit: number;
   status: (typeof sewingStatuses)[number];
   measurements: Record<string, number>;
   sketch: SewingSketch;

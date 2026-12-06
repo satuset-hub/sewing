@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { saveSewingOrder, searchSewingCustomers } from "@/app/admin/order-jahit/actions";
+import { saveSewingOrder } from "@/app/admin/order-jahit/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { sewingMeasurementGroups, type SewingCustomer, type SewingOrder } from "@/lib/sewing-order";
@@ -15,22 +15,28 @@ export function SewingOrderForm({ order }: { order?: SewingOrder }) {
   const [name, setName] = useState(order?.sewing_customers?.name ?? "");
   const [phone, setPhone] = useState(order?.sewing_customers?.phone ?? "");
   const [selected, setSelected] = useState<SewingCustomer | null>(order?.sewing_customers ?? null);
-  const [results, setResults] = useState<{ query: string; customers: SewingCustomer[] }>();
+  const [results, setResults] = useState<{ query: string; customers: SewingCustomer[] | null }>();
   const query = name.trim();
 
   useEffect(() => {
     if (selected || !query) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      void searchSewingCustomers(query).then(
-        (customers) => { if (!cancelled) setResults({ query, customers }); },
-        () => { if (!cancelled) setResults(undefined); },
-      );
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({ type: "customers", q: query });
+        const response = await fetch(`/api/admin/form-options?${params}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Customer belum dapat dicari.");
+        const customers: SewingCustomer[] = await response.json();
+        if (!controller.signal.aborted) setResults({ query, customers });
+      } catch {
+        if (!controller.signal.aborted) setResults({ query, customers: null });
+      }
     }, 220);
-    return () => { cancelled = true; clearTimeout(timer); };
+    return () => { controller.abort(); clearTimeout(timer); };
   }, [query, selected]);
 
-  const suggestions = !selected && query && results?.query === query ? results.customers : [];
+  const currentResults = results?.query === query ? results : undefined;
+  const suggestions = selected ? [] : currentResults?.customers ?? [];
 
   return <form className="grid gap-4" onSubmit={(event) => {
     event.preventDefault();
@@ -68,6 +74,10 @@ export function SewingOrderForm({ order }: { order?: SewingOrder }) {
           }}>{customer.name}{customer.phone && <span className="ml-2 text-muted">{customer.phone}</span>}</button>
         </li>)}
       </ul>}
+      {!selected && query && !suggestions.length && <p role="status" className="mt-1 text-xs text-muted">
+        {!currentResults ? "Mencari customer…" : currentResults.customers === null
+          ? "Daftar customer belum dapat dimuat." : "Belum ada nama yang cocok."}
+      </p>}
     </div>
     <label className="text-sm font-semibold">No. HP
       <Input className="mt-1" name="phone" type="tel" maxLength={30} value={phone} readOnly={Boolean(selected?.phone)} onChange={(event) => setPhone(event.target.value)} />
@@ -75,6 +85,9 @@ export function SewingOrderForm({ order }: { order?: SewingOrder }) {
     <div className="modal-form-wide modal-form-grid">
       <label className="text-sm font-semibold">Nominal Order (Rp)
         <Input className="mt-1" name="amount" type="number" inputMode="numeric" min={1} max={9999999999} step={1} defaultValue={order?.amount} required />
+      </label>
+      <label className="text-sm font-semibold">DP diterima (Rp)
+        <Input className="mt-1" name="deposit" type="number" inputMode="numeric" min={0} max={9999999999} step={1} defaultValue={order?.deposit || undefined} placeholder="0" />
       </label>
       <label className="text-sm font-semibold">Estimasi Selesai
         <Input className="mt-1" name="estimatedDate" type="date" defaultValue={order?.estimated_date} required />

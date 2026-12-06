@@ -1,31 +1,48 @@
-import { ArrowDownCircle, ArrowUpCircle, BarChart3, Download, PiggyBank, WalletCards } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, BarChart3, Download, PiggyBank, TrendingUp, WalletCards } from "lucide-react";
 import { StatsCard } from "@/components/admin/stats-card";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/auth";
+import { adminFinanceCards, type AdminFinanceSummary } from "@/lib/admin-finance";
 import { formatRupiah } from "@/lib/utils";
 
+async function getSewingIncome(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const pageSize = 500;
+  let total = 0;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from("cash_transactions").select("amount")
+      .eq("transaction_type", "INCOME").not("sewing_order_id", "is", null)
+      .order("id").range(offset, offset + pageSize - 1);
+    if (error) return null;
+    total += data.reduce((sum, row) => sum + Number(row.amount), 0);
+    if (data.length < pageSize) return total;
+  }
+}
+
 export default async function ReportsPage() {
+  await requireAdmin();
   const supabase = await createClient();
-  const [bookings, payments, cashTransactions, members, dates, attendance] = await Promise.all([
+  const [bookings, payments, manualTransactions, members, dates, attendance, summaryResult, sewingIncome, completed] = await Promise.all([
     supabase.from("bookings").select("id,status,created_at,theme_id,class_themes(title)"),
-    supabase.from("payments").select("status,amount_received"),
-    supabase.from("cash_transactions").select("transaction_type,amount,sewing_order_id"),
+    supabase.from("payments").select("id", { count: "exact", head: true }).neq("status", "VERIFIED"),
+    supabase.from("cash_transactions").select("id", { count: "exact", head: true }).is("sewing_order_id", null),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "member"),
     supabase.from("class_dates").select("id,capacity,bookings(status)"),
     supabase.from("attendance").select("id", { count: "exact", head: true }).eq("status", "PRESENT"),
+    supabase.rpc("admin_dashboard_summary", { p_start: null, p_end: null }),
+    getSewingIncome(supabase),
+    supabase.from("bookings").select("id", { count: "exact", head: true }).eq("status", "COMPLETED"),
   ]);
 
-  const courseIncome = (payments.data || []).filter((payment) => payment.status === "VERIFIED").reduce((sum, payment) => sum + Number(payment.amount_received), 0);
-  const manualIncome = (cashTransactions.data || []).filter((transaction) => transaction.transaction_type === "INCOME" && !transaction.sewing_order_id).reduce((sum, transaction) => sum + Number(transaction.amount), 0);
-  const sewingIncome = (cashTransactions.data || []).filter((transaction) => transaction.sewing_order_id).reduce((sum, transaction) => sum + Number(transaction.amount), 0);
-  const manualCount = cashTransactions.data?.filter((transaction) => !transaction.sewing_order_id).length ?? 0;
-  const expenses = (cashTransactions.data || []).filter((transaction) => transaction.transaction_type === "EXPENSE").reduce((sum, transaction) => sum + Number(transaction.amount), 0);
-  const totalIncome = courseIncome + manualIncome + sewingIncome;
-  const netCash = totalIncome - expenses;
-  const unverified = (payments.data || []).filter((payment) => payment.status !== "VERIFIED").length;
-  const classes = bookings.data?.filter((booking) => booking.status === "COMPLETED").length || 0;
+  const summary = summaryResult.data as AdminFinanceSummary | null;
+  const finance = adminFinanceCards(summary);
+  const manualIncome = summary?.period_manual_income != null && sewingIncome != null
+    ? Number(summary.period_manual_income) - sewingIncome : null;
+  const unverified = payments.count ?? "—";
+  const classes = completed.count ?? "—";
+  const manualCount = manualTransactions.count ?? "—";
   const capacity = (dates.data || []).reduce((sum, date) => sum + date.capacity, 0);
   const occupied = (dates.data || []).reduce((sum, date) => sum + date.bookings.filter((booking: any) => !["CANCELLED", "EXPIRED"].includes(booking.status)).length, 0);
   const perTheme = new Map<string, number>();
@@ -43,16 +60,17 @@ export default async function ReportsPage() {
 
     <section>
       <h2 className="mb-4 font-serif text-xl font-bold">Keuangan</h2>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatsCard icon={ArrowUpCircle} label="Total pemasukan" value={formatRupiah(totalIncome)} />
-        <StatsCard icon={ArrowDownCircle} label="Total pengeluaran" value={formatRupiah(expenses)} />
-        <StatsCard icon={WalletCards} label="Selisih kas" value={formatRupiah(netCash)} />
-        <StatsCard icon={PiggyBank} label="Saldo kas saat ini" value={formatRupiah(netCash)} />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <StatsCard icon={ArrowUpCircle} label="Total pemasukan diterima" value={finance.income} />
+        <StatsCard icon={ArrowDownCircle} label="Total pengeluaran" value={finance.expenses} />
+        <StatsCard icon={TrendingUp} label="Estimasi Pendapatan" value={finance.estimatedIncome} />
+        <StatsCard icon={WalletCards} label="Selisih Kas" value={finance.cashDifference} />
+        <StatsCard icon={PiggyBank} label="Saldo kas saat ini" value={finance.balance} />
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <Card><CardContent className="p-5"><p className="text-xs text-muted">Pemasukan pembayaran kursus</p><p className="mt-2 text-xl font-bold text-success">{formatRupiah(courseIncome)}</p></CardContent></Card>
-        <Card><CardContent className="p-5"><p className="text-xs text-muted">Pemasukan manual</p><p className="mt-2 text-xl font-bold text-success">{formatRupiah(manualIncome)}</p></CardContent></Card>
-        <Card><CardContent className="p-5"><p className="text-xs text-muted">Pemasukan order jahit</p><p className="mt-2 text-xl font-bold text-success">{formatRupiah(sewingIncome)}</p></CardContent></Card>
+        <Card><CardContent className="p-5"><p className="text-xs text-muted">Pembayaran kursus terverifikasi</p><p className="mt-2 text-xl font-bold text-success">{finance.courseIncome}</p></CardContent></Card>
+        <Card><CardContent className="p-5"><p className="text-xs text-muted">Pemasukan manual</p><p className="mt-2 text-xl font-bold text-success">{manualIncome == null ? "—" : formatRupiah(manualIncome)}</p></CardContent></Card>
+        <Card><CardContent className="p-5"><p className="text-xs text-muted">DP dan pelunasan order jahit</p><p className="mt-2 text-xl font-bold text-success">{sewingIncome == null ? "—" : formatRupiah(sewingIncome)}</p></CardContent></Card>
       </div>
     </section>
 
