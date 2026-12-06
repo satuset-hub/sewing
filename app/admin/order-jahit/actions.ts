@@ -4,9 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
-import { sewingMeasurements, sewingStatuses, type SewingCustomer } from "@/lib/sewing-order";
+import { parseSewingCustomerPhone, sewingMeasurements, sewingStatuses, type SewingCustomer } from "@/lib/sewing-order";
 import { createClient } from "@/lib/supabase/server";
-import { normalizeIndonesianPhone } from "@/lib/utils";
 
 export async function searchSewingCustomers(value: string): Promise<SewingCustomer[]> {
   await requireAdmin();
@@ -20,6 +19,7 @@ export async function searchSewingCustomers(value: string): Promise<SewingCustom
 }
 
 const orderSchema = z.object({
+  orderId: z.uuid().optional(),
   customerId: z.union([z.uuid(), z.literal("")]),
   name: z.string().trim().min(2).max(100),
   phone: z.string().trim().max(30),
@@ -28,13 +28,13 @@ const orderSchema = z.object({
   amount: z.coerce.number().int().positive().max(9999999999),
 });
 
-export async function createSewingOrder(form: FormData): Promise<string | null> {
+export async function saveSewingOrder(form: FormData): Promise<string | null> {
   await requireAdmin();
   const order = orderSchema.safeParse(Object.fromEntries(form));
   if (!order.success) return "Periksa kembali nama, estimasi selesai, deskripsi, dan nominal.";
-  const { customerId, name, phone, estimatedDate, description, amount } = order.data;
-  const normalizedPhone = phone ? normalizeIndonesianPhone(phone) : null;
-  if (normalizedPhone && (!/^[+0-9 .()-]+$/.test(phone) || !/^62[0-9]{8,13}$/.test(normalizedPhone))) {
+  const { orderId, customerId, name, phone, estimatedDate, description, amount } = order.data;
+  const normalizedPhone = parseSewingCustomerPhone(phone);
+  if (normalizedPhone === undefined) {
     return "Nomor HP belum valid. Contoh format yang diterima: 0812039484, 62812039484, atau 812039484.";
   }
   const measurements: Record<string, number> = {};
@@ -46,12 +46,15 @@ export async function createSewingOrder(form: FormData): Promise<string | null> 
     measurements[key] = parsed.data;
   }
   const supabase = await createClient();
-  const { error } = await supabase.rpc("create_sewing_order", {
+  const args = {
     p_customer_id: customerId || null, p_name: name, p_phone: normalizedPhone,
     p_estimated_date: estimatedDate, p_description: description, p_amount: amount, p_measurements: measurements,
-  });
+  };
+  const { error } = await (orderId
+    ? supabase.rpc("update_sewing_order", { ...args, p_order_id: orderId })
+    : supabase.rpc("create_sewing_order", args));
   if (error) return "Order belum berhasil disimpan. Coba lagi.";
-  revalidatePath("/admin/order-jahit");
+  for (const path of ["/admin/order-jahit", "/admin/transaksi", "/admin", "/admin/laporan"]) revalidatePath(path);
   return null;
 }
 

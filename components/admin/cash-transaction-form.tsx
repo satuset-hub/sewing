@@ -13,7 +13,7 @@ type CashFormProps = { today: string; period: string; month: string };
 type TransactionType = "INCOME" | "EXPENSE";
 
 export function CashTransactionModal({ closeHref, ...props }: CashFormProps & { closeHref?: string }) {
-  const [transactionType, setTransactionType] = useState<TransactionType>("EXPENSE");
+  const [transactionType, setTransactionType] = useState<TransactionType>("INCOME");
   const actions = <div role="group" aria-label="Jenis transaksi" className="flex gap-1 sm:gap-2">
     <Button type="button" size="sm" aria-pressed={transactionType === "INCOME"} onClick={() => setTransactionType("INCOME")}
       className={`h-10 px-2.5 sm:px-4 ${transactionType === "INCOME" ? "bg-green-700 text-white hover:bg-green-800" : "border border-green-200 bg-green-50 text-green-800 hover:bg-green-100"}`}>
@@ -28,7 +28,7 @@ export function CashTransactionModal({ closeHref, ...props }: CashFormProps & { 
   return closeHref
     ? <RouteModal title="Tambah Transaksi" closeHref={closeHref} headerActions={actions} dismissOnBackdrop={false}>{form}</RouteModal>
     : <ModalButton size="sm" title="Tambah Transaksi" label="Tambah Transaksi"
-        icon={<Plus className="size-4" />} headerActions={actions} onOpen={() => setTransactionType("EXPENSE")}>
+        icon={<Plus className="size-4" />} headerActions={actions} onOpen={() => setTransactionType("INCOME")}>
         {form}
       </ModalButton>;
 }

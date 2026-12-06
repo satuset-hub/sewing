@@ -2,18 +2,18 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { createSewingOrder, searchSewingCustomers } from "@/app/admin/order-jahit/actions";
+import { saveSewingOrder, searchSewingCustomers } from "@/app/admin/order-jahit/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { sewingMeasurementGroups, type SewingCustomer } from "@/lib/sewing-order";
+import { sewingMeasurementGroups, type SewingCustomer, type SewingOrder } from "@/lib/sewing-order";
 
-export function SewingOrderForm() {
+export function SewingOrderForm({ order }: { order?: SewingOrder }) {
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [selected, setSelected] = useState<SewingCustomer | null>(null);
+  const [name, setName] = useState(order?.sewing_customers?.name ?? "");
+  const [phone, setPhone] = useState(order?.sewing_customers?.phone ?? "");
+  const [selected, setSelected] = useState<SewingCustomer | null>(order?.sewing_customers ?? null);
   const [results, setResults] = useState<{ query: string; customers: SewingCustomer[] }>();
   const query = name.trim();
 
@@ -38,7 +38,7 @@ export function SewingOrderForm() {
     setError("");
     startTransition(async () => {
       try {
-        const message = await createSewingOrder(data);
+        const message = await saveSewingOrder(data);
         if (message) setError(message);
         else router.push(`/admin/order-jahit?saved=${crypto.randomUUID()}`);
       } catch {
@@ -46,6 +46,7 @@ export function SewingOrderForm() {
       }
     });
   }}>
+    {order && <input type="hidden" name="orderId" value={order.id} />}
     <input type="hidden" name="customerId" value={selected?.id ?? ""} />
     {error && <p role="alert" className="modal-form-wide text-sm text-danger">{error}</p>}
     <div>
@@ -70,20 +71,20 @@ export function SewingOrderForm() {
     </label>
     <div className="modal-form-wide modal-form-grid">
       <label className="text-sm font-semibold">Nominal Order (Rp)
-        <Input className="mt-1" name="amount" type="number" inputMode="numeric" min={1} max={9999999999} step={1} required />
+        <Input className="mt-1" name="amount" type="number" inputMode="numeric" min={1} max={9999999999} step={1} defaultValue={order?.amount} required />
       </label>
       <label className="text-sm font-semibold">Estimasi Selesai
-        <Input className="mt-1" name="estimatedDate" type="date" required />
+        <Input className="mt-1" name="estimatedDate" type="date" defaultValue={order?.estimated_date} required />
       </label>
     </div>
     <label className="modal-form-wide text-sm font-semibold">Deskripsi Orderan
-      <textarea className="mt-1 w-full rounded-xl border bg-white p-3" name="description" rows={3} minLength={2} maxLength={1000} required />
+      <textarea className="mt-1 w-full rounded-xl border bg-white p-3" name="description" rows={3} minLength={2} maxLength={1000} defaultValue={order?.description} required />
     </label>
     {sewingMeasurementGroups.map(({ title, fields }) => <fieldset key={title} className="modal-form-wide border-0 pt-2">
       <legend className="bg-transparent text-sm font-semibold text-muted">{title} (cm)</legend>
       <div className="modal-form-grid">
         {fields.map(([key, label]) => <label key={key} className="flex min-w-0 flex-col justify-end text-sm font-semibold">{label}
-          <Input className="mt-1" name={key} type="number" inputMode="decimal" min="0.01" max="1000" step="0.01" />
+          <Input className="mt-1" name={key} type="number" inputMode="decimal" min="0.01" max="1000" step="0.01" defaultValue={order?.measurements[key]} />
         </label>)}
       </div>
     </fieldset>)}

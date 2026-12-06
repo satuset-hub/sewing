@@ -1,4 +1,30 @@
-export const sewingStatuses = ["HOLD", "PROSES", "SELESAI"] as const;
+import { normalizeIndonesianPhone } from "./utils";
+
+export const sewingStatuses = ["PROSES", "SELESAI", "HOLD"] as const;
+export const sewingStatusColors = {
+  HOLD: "bg-red-100 text-red-800",
+  PROSES: "bg-yellow-100 text-yellow-900",
+  SELESAI: "bg-green-100 text-green-800",
+};
+
+export type SewingOrder = {
+  id: string;
+  estimated_date: string;
+  description: string;
+  amount: number;
+  status: (typeof sewingStatuses)[number];
+  measurements: Record<string, number>;
+  sewing_customers: SewingCustomer | null;
+};
+
+export function parseSewingCustomerPhone(value: string): string | null | undefined {
+  // Phone numbers copied from contact apps can contain invisible direction marks.
+  const cleaned = value.normalize("NFKC").replace(/[\p{Cf}\p{White_Space}]/gu, "");
+  if (!cleaned) return null;
+  if (!/^\+?[0-9().\p{Pd}]+$/u.test(cleaned)) return undefined;
+  const phone = normalizeIndonesianPhone(cleaned);
+  return /^62[0-9]{8,13}$/.test(phone) ? phone : undefined;
+}
 
 const upperBodyMeasurements = [
   ["lingkar_badan", "Lingkar Badan"],

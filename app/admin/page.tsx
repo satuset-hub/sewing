@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { sewingStatusColors, type SewingOrder } from "@/lib/sewing-order";
 import { formatDateID, formatRupiah } from "@/lib/utils";
 
 type SearchParams = Promise<{ period?: string; month?: string }>;
@@ -42,11 +43,16 @@ export default async function AdminDashboard({ searchParams }: { searchParams: S
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month || "") ? String(params.month) : today.slice(0, 7);
   const range = periodRange(today, period, month);
 
-  const [summaryResult, recent, upcoming] = await Promise.all([
+  const [summaryResult, recent, upcoming, sewing] = await Promise.all([
     supabase.rpc("admin_dashboard_summary", { p_start: range.start, p_end: range.end }),
     supabase.from("bookings").select("id,booking_code,status,created_at,profiles(full_name),class_themes(title)").order("created_at", { ascending: false }).limit(6),
     supabase.from("class_dates").select("class_date,start_time,capacity,class_themes(title),bookings(id,status)").gte("class_date", today).order("class_date").limit(5),
+    supabase.from("sewing_orders").select("id,estimated_date,description,status,sewing_customers(name)")
+      .neq("status", "SELESAI").order("estimated_date").order("created_at").limit(5),
   ]);
+  const sewingOrders = (sewing.data ?? []) as unknown as (Pick<SewingOrder, "id" | "estimated_date" | "description" | "status"> & {
+    sewing_customers: { name: string } | null;
+  })[];
   const emptySummary: DashboardSummary = { members: 0, bookings: 0, new_bookings: 0, awaiting_payment: 0, payment_review: 0, confirmed: 0, today_classes: 0, period_course_income: 0, period_manual_income: 0, period_expense: 0, current_balance: 0 };
   const summary = { ...emptySummary, ...((summaryResult.data || {}) as Partial<DashboardSummary>) };
   const income = Number(summary.period_course_income) + Number(summary.period_manual_income);
@@ -62,6 +68,30 @@ export default async function AdminDashboard({ searchParams }: { searchParams: S
 
   return <>
     <PageHeader eyebrow="Dashboard admin" title="Ringkasan operasional" description="Data langsung dari Supabase, diperbarui setiap halaman dimuat." />
+    <Card className="mb-6">
+      <CardContent className="p-5 sm:p-6">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="font-serif text-xl font-bold">Order Jahit</h2>
+          <Link href="/admin/order-jahit" className="text-sm font-bold text-primary">Lihat semua</Link>
+        </div>
+        {sewing.error && <p role="alert" className="text-sm text-danger">Order jahit belum dapat dimuat.</p>}
+        {!sewing.error && !sewingOrders.length && <p className="text-sm text-muted">Belum ada order aktif.</p>}
+        <ul className="divide-y">
+          {sewingOrders.map((order) => <li key={order.id}>
+            <Link href={`/admin/order-jahit#order-${order.id}`} className="flex items-center justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold">{order.sewing_customers?.name ?? "Customer"}</p>
+                <p className="truncate text-sm text-muted">{order.description}</p>
+              </div>
+              <div className="shrink-0 text-right">
+                <span className={`rounded-full px-2 py-1 text-xs font-bold ${sewingStatusColors[order.status]}`}>{order.status}</span>
+                <p className={`mt-1 text-xs ${order.estimated_date < today ? "text-danger" : "text-muted"}`}>{formatDateID(order.estimated_date)}</p>
+              </div>
+            </Link>
+          </li>)}
+        </ul>
+      </CardContent>
+    </Card>
     <section id="keuangan" className="mb-10 scroll-mt-6">
       <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
           {[["week", "Minggu ini"], ["month", "Bulanan"], ["all", "Semua"]].map(([value, label]) => <Link key={value} href={`/admin?period=${value}${value === "month" ? `&month=${month}` : ""}#keuangan`} className={`rounded-full border px-4 py-2 text-xs font-semibold ${period === value ? "border-primary bg-primary text-white" : "bg-white hover:bg-cream"}`}>{label}</Link>)}
