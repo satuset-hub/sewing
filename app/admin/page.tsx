@@ -39,7 +39,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: S
   const params = await searchParams;
   const supabase = await createClient();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
-  const period = ["week", "month", "all"].includes(params.period || "") ? String(params.period) : "month";
+  const period = params.period === "week" || params.period === "month" ? params.period : "all";
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month || "") ? String(params.month) : today.slice(0, 7);
   const range = periodRange(today, period, month);
 
@@ -66,9 +66,8 @@ export default async function AdminDashboard({ searchParams }: { searchParams: S
     [CalendarClock, "Kelas hari ini", summary.today_classes],
   ] as const;
 
-  return <>
-    <PageHeader eyebrow="Dashboard admin" title="Ringkasan operasional" description="Data langsung dari Supabase, diperbarui setiap halaman dimuat." />
-    <Card className="mb-6">
+  const sewingCard = (
+    <Card>
       <CardContent className="p-5 sm:p-6">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="font-serif text-xl font-bold">Order Jahit</h2>
@@ -78,7 +77,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: S
         {!sewing.error && !sewingOrders.length && <p className="text-sm text-muted">Belum ada order aktif.</p>}
         <ul className="divide-y">
           {sewingOrders.map((order) => <li key={order.id}>
-            <Link href={`/admin/order-jahit#order-${order.id}`} className="flex items-center justify-between gap-3 py-3">
+            <Link href={`/admin/order-jahit?detail=${order.id}`} className="flex items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold">{order.sewing_customers?.name ?? "Customer"}</p>
                 <p className="truncate text-sm text-muted">{order.description}</p>
@@ -92,14 +91,22 @@ export default async function AdminDashboard({ searchParams }: { searchParams: S
         </ul>
       </CardContent>
     </Card>
+  );
+
+  return <>
+    <PageHeader eyebrow="Dashboard admin" title="Ringkasan operasional" description="Data langsung dari Supabase, diperbarui setiap halaman dimuat." />
     <section id="keuangan" className="mb-10 scroll-mt-6">
-      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
-          {[["week", "Minggu ini"], ["month", "Bulanan"], ["all", "Semua"]].map(([value, label]) => <Link key={value} href={`/admin?period=${value}${value === "month" ? `&month=${month}` : ""}#keuangan`} className={`rounded-full border px-4 py-2 text-xs font-semibold ${period === value ? "border-primary bg-primary text-white" : "bg-white hover:bg-cream"}`}>{label}</Link>)}
-          {period === "month" && <MonthFilter month={month} />}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <CashTransactionModal today={today} period={period} month={month} />
-          <ModalButton size="sm" title="Tambah Order Jahit" label="Tambah Order" icon={<Plus className="size-4" />}>
+          <ModalButton wide size="sm" title="Tambah Order Jahit" label="Tambah Order" icon={<Plus className="size-4" />}>
             <SewingOrderForm />
           </ModalButton>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {[["week", "Minggu ini"], ["month", "Bulanan"], ["all", "Semua"]].map(([value, label]) => <Link key={value} href={`/admin?period=${value}${value === "month" ? `&month=${month}` : ""}#keuangan`} className={`rounded-full border px-4 py-2 text-xs font-semibold ${period === value ? "border-primary bg-primary text-white" : "bg-white hover:bg-cream"}`}>{label}</Link>)}
+          {period === "month" && <MonthFilter month={month} />}
+        </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatsCard icon={ArrowUpCircle} label={`Pemasukan · ${range.label}`} value={formatRupiah(income)} />
@@ -109,9 +116,10 @@ export default async function AdminDashboard({ searchParams }: { searchParams: S
       </div>
     </section>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{operationalStats.map(([Icon, label, value]) => <StatsCard key={label} icon={Icon} label={label} value={value}/>)}</div>
-    <div className="mt-8 grid gap-6 xl:grid-cols-2">
+    <div className="mt-8 grid gap-6 xl:grid-cols-3">
       <Card><CardContent className="p-6"><div className="mb-5 flex justify-between"><h2 className="font-serif text-xl font-bold">Pendaftaran terbaru</h2><Link href="/admin/pendaftaran" className="text-sm font-bold text-primary">Lihat semua</Link></div><div className="space-y-4">{recent.data?.map((booking: any) => <Link key={booking.id} href={`/admin/pendaftaran/${booking.id}`} className="flex items-center justify-between gap-3 border-b pb-3 last:border-0"><div><p className="text-sm font-bold">{booking.profiles?.full_name}</p><p className="text-xs text-muted">{booking.booking_code} · {booking.class_themes?.title}</p></div><StatusBadge status={booking.status}/></Link>) || <p className="text-sm text-muted">Belum ada data.</p>}</div></CardContent></Card>
       <Card><CardContent className="p-6"><h2 className="mb-5 font-serif text-xl font-bold">Jadwal berikutnya</h2><div className="space-y-4">{upcoming.data?.map((date: any) => <div key={date.class_date} className="flex items-center justify-between gap-4 border-b pb-3 last:border-0"><div><p className="text-sm font-bold">{formatDateID(date.class_date)}</p><p className="text-xs text-muted">{date.start_time.slice(0, 5)} · {date.class_themes?.title || "Tema belum ditentukan"}</p></div><span className="text-xs font-semibold">{date.bookings?.filter((booking: any) => !["CANCELLED", "EXPIRED"].includes(booking.status)).length || 0}/{date.capacity}</span></div>) || <p className="text-sm text-muted">Belum ada jadwal.</p>}</div></CardContent></Card>
+      {sewingCard}
     </div>
   </>;
 }

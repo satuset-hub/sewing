@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { parseSewingCustomerPhone, sewingMeasurements, sewingStatuses, type SewingCustomer } from "@/lib/sewing-order";
 import { createClient } from "@/lib/supabase/server";
+import { sewingSketchSchema } from "@/lib/sewing-sketch";
 
 export async function searchSewingCustomers(value: string): Promise<SewingCustomer[]> {
   await requireAdmin();
@@ -45,10 +46,22 @@ export async function saveSewingOrder(form: FormData): Promise<string | null> {
     if (!parsed.success) return `Ukuran ${label} belum valid.`;
     measurements[key] = parsed.data;
   }
+  const rawSketch = form.get("sketch");
+  if (typeof rawSketch !== "string" || rawSketch.length > 400000) return "Sketsa terlalu besar atau tidak valid.";
+  let sketch: unknown;
+  try {
+    sketch = JSON.parse(rawSketch);
+  } catch {
+    return "Sketsa tidak valid.";
+  }
+  const validatedSketch = sewingSketchSchema.safeParse(sketch);
+  if (!validatedSketch.success) return "Sketsa tidak valid atau melebihi batas garis.";
+
   const supabase = await createClient();
   const args = {
     p_customer_id: customerId || null, p_name: name, p_phone: normalizedPhone,
     p_estimated_date: estimatedDate, p_description: description, p_amount: amount, p_measurements: measurements,
+    p_sketch: validatedSketch.data,
   };
   const { error } = await (orderId
     ? supabase.rpc("update_sewing_order", { ...args, p_order_id: orderId })
@@ -66,7 +79,7 @@ export async function updateSewingOrderStatus(form: FormData) {
   const supabase = await createClient();
   const { data, error } = await supabase.from("sewing_orders").update({ status: status.data })
     .eq("id", id.data).select("id").maybeSingle();
-  if (error || !data) redirect("/admin/order-jahit?error=1");
+  if (error || !data) redirect(`/admin/order-jahit?error=1#order-${id.data}`);
   for (const path of ["/admin/order-jahit", "/admin/transaksi", "/admin", "/admin/laporan"]) revalidatePath(path);
-  redirect("/admin/order-jahit?statusSaved=1");
+  redirect(`/admin/order-jahit?statusSaved=1#order-${id.data}`);
 }

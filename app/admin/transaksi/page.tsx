@@ -37,7 +37,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const params = await searchParams;
   const supabase = await createClient();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
-  const period = ["week", "month", "all"].includes(params.period || "") ? String(params.period) : "month";
+  const period = params.period === "week" || params.period === "month" ? params.period : "all";
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month || "") ? String(params.month) : today.slice(0, 7);
   const range = periodRange(today, period, month);
 

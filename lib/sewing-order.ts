@@ -1,4 +1,5 @@
 import { normalizeIndonesianPhone } from "./utils";
+import type { SewingSketch } from "./sewing-sketch";
 
 export const sewingStatuses = ["PROSES", "SELESAI", "HOLD"] as const;
 export const sewingStatusColors = {
@@ -14,6 +15,7 @@ export type SewingOrder = {
   amount: number;
   status: (typeof sewingStatuses)[number];
   measurements: Record<string, number>;
+  sketch: SewingSketch;
   sewing_customers: SewingCustomer | null;
 };
 

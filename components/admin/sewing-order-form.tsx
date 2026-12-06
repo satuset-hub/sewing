@@ -6,6 +6,7 @@ import { saveSewingOrder, searchSewingCustomers } from "@/app/admin/order-jahit/
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { sewingMeasurementGroups, type SewingCustomer, type SewingOrder } from "@/lib/sewing-order";
+import { SewingSketchPanel } from "./sewing-sketch-panel";
 
 export function SewingOrderForm({ order }: { order?: SewingOrder }) {
   const [error, setError] = useState("");
@@ -31,7 +32,7 @@ export function SewingOrderForm({ order }: { order?: SewingOrder }) {
 
   const suggestions = !selected && query && results?.query === query ? results.customers : [];
 
-  return <form className="modal-form-grid" onSubmit={(event) => {
+  return <form className="grid gap-4" onSubmit={(event) => {
     event.preventDefault();
     if (pending) return;
     const data = new FormData(event.currentTarget);
@@ -48,7 +49,9 @@ export function SewingOrderForm({ order }: { order?: SewingOrder }) {
   }}>
     {order && <input type="hidden" name="orderId" value={order.id} />}
     <input type="hidden" name="customerId" value={selected?.id ?? ""} />
-    {error && <p role="alert" className="modal-form-wide text-sm text-danger">{error}</p>}
+    {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    <div className="grid gap-4 @min-[40rem]:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
+    <div className="modal-form-grid min-w-0">
     <div>
       <label htmlFor="sewing-customer" className="block text-sm font-semibold">Nama Customer</label>
       <Input id="sewing-customer" name="name" className="mt-1" value={name} onChange={(event) => {
@@ -88,7 +91,10 @@ export function SewingOrderForm({ order }: { order?: SewingOrder }) {
         </label>)}
       </div>
     </fieldset>)}
-    <div className="modal-form-wide flex justify-end">
+    </div>
+    <SewingSketchPanel initialSketch={order?.sketch} />
+    </div>
+    <div className="flex justify-end">
       <Button type="submit" disabled={pending}>{pending ? "Menyimpan…" : "Simpan order"}</Button>
     </div>
   </form>;
