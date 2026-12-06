@@ -44,7 +44,7 @@ export default async function SewingOrdersPage({ searchParams }: {
     {(params.saved || params.statusSaved) && <p role="status" className="mb-4 rounded-xl bg-green-50 p-4 text-sm text-green-700">
       {params.saved ? "Order berhasil disimpan." : "Status order berhasil diperbarui."}
     </p>}
-    {params.tambah === "1" && <RouteModal title="Tambah Order Jahit" closeHref="/admin/order-jahit"><SewingOrderForm /></RouteModal>}
+    {params.tambah === "1" && <RouteModal title="Tambah Order Jahit" closeHref="/admin/order-jahit" dismissOnBackdrop={false}><SewingOrderForm /></RouteModal>}
     {params.error && <RouteModal title="Peringatan" closeHref="/admin/order-jahit"><p role="alert">Status order belum berhasil diperbarui.</p></RouteModal>}
     {error ? <p role="alert" className="text-danger">Daftar order belum dapat dimuat.</p>
       : orders.length === 0 ? <p className="rounded-2xl border bg-white p-6 text-muted">Belum ada order jahit.</p>

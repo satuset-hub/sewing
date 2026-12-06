@@ -1,13 +1,16 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { createSewingOrder, searchSewingCustomers } from "@/app/admin/order-jahit/actions";
-import { SubmitButton } from "@/components/shared/submit-button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { sewingMeasurementGroups, type SewingCustomer } from "@/lib/sewing-order";
 
 export function SewingOrderForm() {
-  const [error, action] = useActionState(createSewingOrder, "");
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [selected, setSelected] = useState<SewingCustomer | null>(null);
@@ -28,7 +31,21 @@ export function SewingOrderForm() {
 
   const suggestions = !selected && query && results?.query === query ? results.customers : [];
 
-  return <form action={action} className="modal-form-grid">
+  return <form className="modal-form-grid" onSubmit={(event) => {
+    event.preventDefault();
+    if (pending) return;
+    const data = new FormData(event.currentTarget);
+    setError("");
+    startTransition(async () => {
+      try {
+        const message = await createSewingOrder(data);
+        if (message) setError(message);
+        else router.push(`/admin/order-jahit?saved=${crypto.randomUUID()}`);
+      } catch {
+        setError("Order belum berhasil disimpan. Coba lagi.");
+      }
+    });
+  }}>
     <input type="hidden" name="customerId" value={selected?.id ?? ""} />
     {error && <p role="alert" className="modal-form-wide text-sm text-danger">{error}</p>}
     <div>
@@ -52,11 +69,11 @@ export function SewingOrderForm() {
       <Input className="mt-1" name="phone" type="tel" maxLength={30} value={phone} readOnly={Boolean(selected?.phone)} onChange={(event) => setPhone(event.target.value)} />
     </label>
     <div className="modal-form-wide modal-form-grid">
-      <label className="text-sm font-semibold">Estimasi Selesai
-        <Input className="mt-1" name="estimatedDate" type="date" required />
-      </label>
       <label className="text-sm font-semibold">Nominal Order (Rp)
         <Input className="mt-1" name="amount" type="number" inputMode="numeric" min={1} max={9999999999} step={1} required />
+      </label>
+      <label className="text-sm font-semibold">Estimasi Selesai
+        <Input className="mt-1" name="estimatedDate" type="date" required />
       </label>
     </div>
     <label className="modal-form-wide text-sm font-semibold">Deskripsi Orderan
@@ -70,6 +87,8 @@ export function SewingOrderForm() {
         </label>)}
       </div>
     </fieldset>)}
-    <div className="modal-form-wide flex justify-end"><SubmitButton>Simpan order</SubmitButton></div>
+    <div className="modal-form-wide flex justify-end">
+      <Button type="submit" disabled={pending}>{pending ? "Menyimpan…" : "Simpan order"}</Button>
+    </div>
   </form>;
 }

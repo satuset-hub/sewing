@@ -295,7 +295,7 @@ export async function deleteCashTransactionAction(formData: FormData) {
   finishCashTransaction(formData, "deleted");
 }
 
-export async function saveCashTransactionAction(formData: FormData) {
+export async function saveCashTransactionAction(formData: FormData): Promise<string> {
   const auth = await requireAdmin();
   const transactionType = String(formData.get("transactionType") || "");
   const transactionDate = String(formData.get("transactionDate") || "");
@@ -308,10 +308,10 @@ export async function saveCashTransactionAction(formData: FormData) {
   const allowedMimeTypes = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
   if (!validType || !validDate || !Number.isFinite(amount) || amount <= 0 || amount > 9999999999 || category.length < 2 || category.length > 50 || description.length < 2 || description.length > 200) {
-    finishCashTransaction(formData, "added", "Data transaksi belum lengkap atau tidak valid.");
+    return "Data transaksi belum lengkap atau tidak valid.";
   }
   if (receipt && (receipt.size > 5 * 1024 * 1024 || !allowedMimeTypes.includes(receipt.type))) {
-    finishCashTransaction(formData, "added", "Struk harus JPG, PNG, WebP, atau PDF dengan ukuran maksimal 5 MB.");
+    return "Struk harus JPG, PNG, WebP, atau PDF dengan ukuran maksimal 5 MB.";
   }
 
   const supabase = await createClient();
@@ -320,7 +320,7 @@ export async function saveCashTransactionAction(formData: FormData) {
     const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
     receiptPath = `${auth.user.id}/${transactionDate}/${crypto.randomUUID()}.${extensions[receipt.type]}`;
     const { error: uploadError } = await supabase.storage.from("cash-receipts").upload(receiptPath, await receipt.arrayBuffer(), { contentType: receipt.type, upsert: false });
-    if (uploadError) finishCashTransaction(formData, "added", "Foto struk belum berhasil diunggah.");
+    if (uploadError) return "Foto struk belum berhasil diunggah.";
   }
 
   const { error } = await supabase.from("cash_transactions").insert({
@@ -335,7 +335,7 @@ export async function saveCashTransactionAction(formData: FormData) {
   });
   if (error) {
     if (receiptPath) await supabase.storage.from("cash-receipts").remove([receiptPath]);
-    finishCashTransaction(formData, "added", "Transaksi belum berhasil disimpan.");
+    return "Transaksi belum berhasil disimpan.";
   }
 
   finishCashTransaction(formData, "added");

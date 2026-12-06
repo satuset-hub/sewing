@@ -28,14 +28,14 @@ const orderSchema = z.object({
   amount: z.coerce.number().int().positive().max(9999999999),
 });
 
-export async function createSewingOrder(_: string, form: FormData): Promise<string> {
+export async function createSewingOrder(form: FormData): Promise<string | null> {
   await requireAdmin();
   const order = orderSchema.safeParse(Object.fromEntries(form));
   if (!order.success) return "Periksa kembali nama, estimasi selesai, deskripsi, dan nominal.";
   const { customerId, name, phone, estimatedDate, description, amount } = order.data;
   const normalizedPhone = phone ? normalizeIndonesianPhone(phone) : null;
   if (normalizedPhone && (!/^[+0-9 .()-]+$/.test(phone) || !/^62[0-9]{8,13}$/.test(normalizedPhone))) {
-    return "Nomor HP belum valid.";
+    return "Nomor HP belum valid. Contoh format yang diterima: 0812039484, 62812039484, atau 812039484.";
   }
   const measurements: Record<string, number> = {};
   for (const [key, label] of sewingMeasurements) {
@@ -52,7 +52,7 @@ export async function createSewingOrder(_: string, form: FormData): Promise<stri
   });
   if (error) return "Order belum berhasil disimpan. Coba lagi.";
   revalidatePath("/admin/order-jahit");
-  redirect(`/admin/order-jahit?saved=${crypto.randomUUID()}`);
+  return null;
 }
 
 export async function updateSewingOrderStatus(form: FormData) {

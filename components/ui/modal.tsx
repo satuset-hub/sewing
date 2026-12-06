@@ -5,19 +5,21 @@ import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { Button } from "./button";
 
-export function Modal({ title, children, dialogRef, onClose, headerActions }: {
+export function Modal({ title, children, dialogRef, onClose, headerActions, dismissOnBackdrop = true }: {
   title: string;
   children: ReactNode;
   dialogRef: RefObject<HTMLDialogElement | null>;
   onClose?: () => void;
   headerActions?: ReactNode;
+  dismissOnBackdrop?: boolean;
 }) {
   const titleId = useId();
   const startedOnBackdrop = useRef(false);
   return <dialog ref={dialogRef} onClose={onClose} aria-labelledby={titleId}
+    onCancel={(event) => { if (!dismissOnBackdrop) event.preventDefault(); }}
     onPointerDown={(event) => { startedOnBackdrop.current = event.target === event.currentTarget; }}
     onClick={(event) => {
-      if (startedOnBackdrop.current && event.target === event.currentTarget) event.currentTarget.close();
+      if (dismissOnBackdrop && startedOnBackdrop.current && event.target === event.currentTarget) event.currentTarget.close();
       startedOnBackdrop.current = false;
     }}
     className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-visible rounded-2xl border bg-white text-espresso shadow-2xl backdrop:bg-black/45">
@@ -54,21 +56,24 @@ export function ModalButton({ title, label, icon, children, size, headerActions,
       onOpen?.();
       setOpen(true);
     }}>{icon}{label}</Button>
-    {open && <Modal title={title} dialogRef={dialogRef} headerActions={headerActions} onClose={() => {
+    {open && <Modal title={title} dialogRef={dialogRef} headerActions={headerActions} dismissOnBackdrop={false} onClose={() => {
       setOpen(false);
       triggerRef.current?.focus();
     }}>{children}</Modal>}
   </>;
 }
 
-export function RouteModal({ title, closeHref, children, headerActions }: { title: string; closeHref: string; children: ReactNode; headerActions?: ReactNode }) {
+export function RouteModal({ title, closeHref, children, headerActions, dismissOnBackdrop }: {
+  title: string; closeHref: string; children: ReactNode; headerActions?: ReactNode; dismissOnBackdrop?: boolean;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
-  return <Modal title={title} dialogRef={dialogRef} headerActions={headerActions} onClose={() => router.replace(closeHref, { scroll: false })}>
+  return <Modal title={title} dialogRef={dialogRef} headerActions={headerActions} dismissOnBackdrop={dismissOnBackdrop}
+    onClose={() => router.replace(closeHref, { scroll: false })}>
     {children}
   </Modal>;
 }

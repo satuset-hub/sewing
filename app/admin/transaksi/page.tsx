@@ -74,7 +74,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     {params.cashError && !editing && <RouteModal title="Peringatan" closeHref={listHref}>
       <p role="alert" className="text-sm">{params.cashError}</p>
     </RouteModal>}
-    {editing && <RouteModal key={editing.id} title="Edit transaksi" closeHref={listHref}>
+    {editing && <RouteModal key={editing.id} title="Edit transaksi" closeHref={listHref} dismissOnBackdrop={false}>
         {params.cashError && <p role="alert" className="mb-4 text-sm text-danger">{params.cashError}</p>}
         <form key={editing.id} action={updateCashTransactionAction} className="modal-form-grid">
           <input type="hidden" name="transactionId" value={editing.id} />

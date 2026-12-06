@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Camera, FolderOpen, Plus, Save, Upload } from "lucide-react";
 import { getCashTransactionCategories, saveCashTransactionAction } from "@/app/actions";
-import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,7 +26,7 @@ export function CashTransactionModal({ closeHref, ...props }: CashFormProps & { 
   </div>;
   const form = <CashTransactionForm {...props} transactionType={transactionType} />;
   return closeHref
-    ? <RouteModal title="Tambah Transaksi" closeHref={closeHref} headerActions={actions}>{form}</RouteModal>
+    ? <RouteModal title="Tambah Transaksi" closeHref={closeHref} headerActions={actions} dismissOnBackdrop={false}>{form}</RouteModal>
     : <ModalButton size="sm" title="Tambah Transaksi" label="Tambah Transaksi"
         icon={<Plus className="size-4" />} headerActions={actions} onOpen={() => setTransactionType("EXPENSE")}>
         {form}
@@ -42,6 +41,8 @@ function CashTransactionForm({ today, period, month, transactionType }: CashForm
   const [uploadMenuOpen, setUploadMenuOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState("");
   const [scanMessage, setScanMessage] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [saving, startSaving] = useTransition();
   const [categories, setCategories] = useState<string[]>([]);
   const [category, setCategory] = useState("");
   const [showCategories, setShowCategories] = useState(false);
@@ -107,18 +108,25 @@ function CashTransactionForm({ today, period, month, transactionType }: CashForm
     void scanReceipt(file);
   }
 
-  return <form ref={formRef} action={saveCashTransactionAction} className="modal-form-grid">
+  return <form ref={formRef} className="modal-form-grid" onSubmit={(event) => {
+    event.preventDefault();
+    if (saving || scanning) return;
+    const data = new FormData(event.currentTarget);
+    setSaveError("");
+    startSaving(async () => setSaveError(await saveCashTransactionAction(data)));
+  }}>
     <input type="hidden" name="period" value={period} />
     <input type="hidden" name="month" value={month} />
     <input type="hidden" name="transactionType" value={transactionType} />
+    {saveError && <p role="alert" className="modal-form-wide text-sm text-danger">{saveError}</p>}
     <div className="modal-form-wide modal-form-grid">
-      <div>
-        <Label htmlFor="transactionDate">Tanggal</Label>
-        <Input id="transactionDate" name="transactionDate" type="date" defaultValue={today} required />
-      </div>
       <div>
         <Label htmlFor="amount">Nominal</Label>
         <Input id="amount" name="amount" type="number" inputMode="numeric" min="1" max="9999999999" step="1" placeholder="Contoh: 150000" required />
+      </div>
+      <div>
+        <Label htmlFor="transactionDate">Tanggal</Label>
+        <Input id="transactionDate" name="transactionDate" type="date" defaultValue={today} required />
       </div>
     </div>
     <div className="modal-form-wide" onBlur={(event) => {
@@ -167,7 +175,7 @@ function CashTransactionForm({ today, period, month, transactionType }: CashForm
               <button type="button" className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-cream" onClick={() => cameraInputRef.current?.click()}><Camera className="size-4"/>Kamera</button>
             </div>}
           </div>
-          <SubmitButton disabled={scanning} pendingText="Menyimpan…"><Save className="size-4"/>Simpan</SubmitButton>
+          <Button type="submit" disabled={scanning || saving}><Save className="size-4"/>{saving ? "Menyimpan…" : "Simpan"}</Button>
         </div>
       </div>
     </div>
