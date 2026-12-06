@@ -8,7 +8,7 @@ export async function GET() {
   const supabase = await createClient();
   const [payments, cash] = await Promise.all([
     supabase.from("payments").select("id,amount_received,paid_at,status,bookings(booking_code,profiles(full_name),class_themes(title))").eq("status", "VERIFIED"),
-    supabase.from("cash_transactions").select("id,transaction_type,transaction_date,amount,category,description,receipt_path,created_at"),
+    supabase.from("cash_transactions").select("id,transaction_type,transaction_date,amount,category,description,receipt_path,created_at,sewing_order_id"),
   ]);
   if (payments.error || cash.error) return new Response("Gagal membuat laporan", { status: 500 });
 
@@ -28,8 +28,8 @@ export async function GET() {
     category: transaction.category,
     description: transaction.description,
     amount: transaction.amount,
-    source: transaction.receipt_path ? "Struk" : "Manual",
-    reference: transaction.id,
+    source: transaction.sewing_order_id ? "Order Jahit" : transaction.receipt_path ? "Struk" : "Manual",
+    reference: transaction.sewing_order_id ?? transaction.id,
     receipt: transaction.receipt_path ? "Ada" : "Tidak",
   }));
   const rows = [...paymentRows, ...cashRows].sort((a, b) => String(b.date).localeCompare(String(a.date)));

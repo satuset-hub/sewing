@@ -1,0 +1,27 @@
+export const sewingStatuses = ["HOLD", "PROSES", "SELESAI"] as const;
+
+export const sewingMeasurements = [
+  ["lingkar_badan", "Lingkar Badan"],
+  ["lingkar_pinggang", "Lingkar Pinggang"],
+  ["lingkar_pinggul", "Lingkar Pinggul"],
+  ["lingkar_leher", "Lingkar Leher"],
+  ["lingkar_bahu", "Lingkar Bahu"],
+  ["panjang_lengan", "Panjang Lengan"],
+  ["lingkar_kerung_lengan", "Lingkar Kerung Lengan"],
+  ["lingkar_lengan", "Lingkar Lengan"],
+  ["lingkar_pergelangan", "Lingkar Pergelangan"],
+  ["lebar_muka", "Lebar Muka"],
+  ["lebar_punggung", "Lebar Punggung"],
+  ["panjang_punggung", "Panjang Punggung"],
+  ["panjang_baju", "Panjang Baju"],
+  ["tinggi_pinggul", "Tinggi Pinggul"],
+  ["lingkar_pinggang_celana_rok", "Lingkar Pinggang Celana/Rok"],
+  ["lingkar_pesak", "Lingkar Pesak"],
+  ["lingkar_paha", "Lingkar Paha"],
+  ["lingkar_lutut", "Lingkar Lutut"],
+  ["lingkar_kaki", "Lingkar Kaki"],
+  ["panjang_celana_rok", "Panjang Celana/Rok"],
+  ["tinggi_duduk", "Tinggi Duduk"],
+] as const;
+
+export type SewingCustomer = { id: string; name: string; phone: string | null };

@@ -1,0 +1,71 @@
+"use client";
+
+import { useActionState, useEffect, useState } from "react";
+import { createSewingOrder, searchSewingCustomers } from "@/app/admin/order-jahit/actions";
+import { SubmitButton } from "@/components/shared/submit-button";
+import { Input } from "@/components/ui/input";
+import { sewingMeasurements, type SewingCustomer } from "@/lib/sewing-order";
+
+export function SewingOrderForm() {
+  const [error, action] = useActionState(createSewingOrder, "");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [selected, setSelected] = useState<SewingCustomer | null>(null);
+  const [results, setResults] = useState<{ query: string; customers: SewingCustomer[] }>();
+  const query = name.trim();
+
+  useEffect(() => {
+    if (selected || !query) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void searchSewingCustomers(query).then(
+        (customers) => { if (!cancelled) setResults({ query, customers }); },
+        () => { if (!cancelled) setResults(undefined); },
+      );
+    }, 220);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [query, selected]);
+
+  const suggestions = !selected && query && results?.query === query ? results.customers : [];
+
+  return <form action={action} className="grid gap-4 sm:grid-cols-2">
+    <input type="hidden" name="customerId" value={selected?.id ?? ""} />
+    {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
+    <div>
+      <label htmlFor="sewing-customer" className="text-sm font-semibold">Nama Customer</label>
+      <Input id="sewing-customer" name="name" className="mt-1" value={name} onChange={(event) => {
+        if (selected) setPhone("");
+        setSelected(null);
+        setName(event.target.value);
+      }} autoComplete="off" minLength={2} maxLength={100} required />
+      {suggestions.length > 0 && <ul aria-label="Customer ditemukan" className="mt-1 max-h-44 overflow-y-auto rounded-xl border bg-white">
+        {suggestions.map((customer) => <li key={customer.id}>
+          <button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-cream" onClick={() => {
+            setSelected(customer);
+            setName(customer.name);
+            setPhone(customer.phone ?? "");
+          }}>{customer.name}{customer.phone && <span className="ml-2 text-muted">{customer.phone}</span>}</button>
+        </li>)}
+      </ul>}
+    </div>
+    <label className="text-sm font-semibold">No. HP
+      <Input className="mt-1" name="phone" type="tel" maxLength={30} value={phone} readOnly={Boolean(selected?.phone)} onChange={(event) => setPhone(event.target.value)} />
+    </label>
+    <label className="text-sm font-semibold">Estimasi Selesai
+      <Input className="mt-1" name="estimatedDate" type="date" required />
+    </label>
+    <label className="text-sm font-semibold">Nominal Order (Rp)
+      <Input className="mt-1" name="amount" type="number" inputMode="numeric" min={1} max={9999999999} step={1} required />
+    </label>
+    <label className="text-sm font-semibold sm:col-span-2">Deskripsi Orderan
+      <textarea className="mt-1 w-full rounded-xl border bg-white p-3" name="description" rows={3} minLength={2} maxLength={1000} required />
+    </label>
+    <fieldset className="grid gap-3 sm:col-span-2 sm:grid-cols-2 lg:grid-cols-3">
+      <legend className="mb-3 font-semibold">Keterangan ukuran (cm)</legend>
+      {sewingMeasurements.map(([key, label]) => <label key={key} className="text-sm font-semibold">{label}
+        <Input className="mt-1" name={key} type="number" inputMode="decimal" min="0.01" max="1000" step="0.01" />
+      </label>)}
+    </fieldset>
+    <div className="flex justify-end sm:col-span-2"><SubmitButton>Simpan order</SubmitButton></div>
+  </form>;
+}

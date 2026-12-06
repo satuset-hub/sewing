@@ -292,10 +292,10 @@ export async function saveCashTransactionAction(formData: FormData) {
   const allowedMimeTypes = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
   if (!validType || !validDate || !Number.isFinite(amount) || amount <= 0 || amount > 9999999999 || category.length < 2 || category.length > 50 || description.length < 2 || description.length > 200) {
-    redirect("/admin/transaksi?cashError=" + encodeURIComponent("Data transaksi belum lengkap atau tidak valid.") + "#transaksi");
+    finishCashTransaction(formData, "added", "Data transaksi belum lengkap atau tidak valid.");
   }
   if (receipt && (receipt.size > 5 * 1024 * 1024 || !allowedMimeTypes.includes(receipt.type))) {
-    redirect("/admin/transaksi?cashError=" + encodeURIComponent("Struk harus JPG, PNG, WebP, atau PDF dengan ukuran maksimal 5 MB.") + "#transaksi");
+    finishCashTransaction(formData, "added", "Struk harus JPG, PNG, WebP, atau PDF dengan ukuran maksimal 5 MB.");
   }
 
   const supabase = await createClient();
@@ -304,7 +304,7 @@ export async function saveCashTransactionAction(formData: FormData) {
     const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
     receiptPath = `${auth.user.id}/${transactionDate}/${crypto.randomUUID()}.${extensions[receipt.type]}`;
     const { error: uploadError } = await supabase.storage.from("cash-receipts").upload(receiptPath, await receipt.arrayBuffer(), { contentType: receipt.type, upsert: false });
-    if (uploadError) redirect("/admin/transaksi?cashError=" + encodeURIComponent("Foto struk belum berhasil diunggah.") + "#transaksi");
+    if (uploadError) finishCashTransaction(formData, "added", "Foto struk belum berhasil diunggah.");
   }
 
   const { error } = await supabase.from("cash_transactions").insert({
@@ -319,11 +319,10 @@ export async function saveCashTransactionAction(formData: FormData) {
   });
   if (error) {
     if (receiptPath) await supabase.storage.from("cash-receipts").remove([receiptPath]);
-    redirect("/admin/transaksi?cashError=" + encodeURIComponent("Transaksi belum berhasil disimpan.") + "#transaksi");
+    finishCashTransaction(formData, "added", "Transaksi belum berhasil disimpan.");
   }
 
-  revalidatePath("/admin"); revalidatePath("/admin/transaksi");
-  redirect("/admin/transaksi?cashSaved=1#transaksi");
+  finishCashTransaction(formData, "added");
 }
 
 export async function saveSettingsAction(formData: FormData) {

@@ -64,7 +64,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: S
       <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
           {[["week", "Minggu ini"], ["month", "Bulanan"], ["all", "Semua"]].map(([value, label]) => <Link key={value} href={`/admin?period=${value}${value === "month" ? `&month=${month}` : ""}#keuangan`} className={`rounded-full border px-4 py-2 text-xs font-semibold ${period === value ? "border-primary bg-primary text-white" : "bg-white hover:bg-cream"}`}>{label}</Link>)}
           {period === "month" && <MonthFilter month={month} />}
-          <Button asChild size="sm"><Link href="/admin/transaksi#tambah"><Plus className="size-4"/>Tambah Transaksi</Link></Button>
+          <Button asChild size="sm"><Link href="/admin/transaksi?tambah=1"><Plus className="size-4"/>Tambah Transaksi</Link></Button>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatsCard icon={ArrowUpCircle} label={`Pemasukan · ${range.label}`} value={formatRupiah(income)} />

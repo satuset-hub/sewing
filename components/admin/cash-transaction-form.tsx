@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { extractReceiptFields } from "@/lib/receipt-ocr";
 
-export function CashTransactionForm({ today }: { today: string }) {
+export function CashTransactionForm({ today, period, month }: { today: string; period: string; month: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -66,6 +66,8 @@ export function CashTransactionForm({ today }: { today: string }) {
   }
 
   return <form ref={formRef} action={saveCashTransactionAction} className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+    <input type="hidden" name="period" value={period} />
+    <input type="hidden" name="month" value={month} />
     <div>
       <Label htmlFor="transactionType">Jenis</Label>
       <select id="transactionType" name="transactionType" defaultValue="EXPENSE" className="h-11 w-full rounded-xl border bg-white px-3 text-sm" required>

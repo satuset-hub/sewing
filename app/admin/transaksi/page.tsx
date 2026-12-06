@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Paperclip, Pencil } from "lucide-react";
+import { Paperclip, Pencil, Plus } from "lucide-react";
 import { updateCashTransactionAction } from "@/app/actions";
 import { CashTransactionForm } from "@/components/admin/cash-transaction-form";
 import { DeleteCashTransaction } from "@/components/admin/delete-cash-transaction";
 import { MonthFilter } from "@/components/admin/month-filter";
 import { PageHeader } from "@/components/shared/page-header";
-import { Card, CardContent } from "@/components/ui/card";
+import { RouteModal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SubmitButton } from "@/components/shared/submit-button";
@@ -13,8 +13,8 @@ import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateID, formatRupiah } from "@/lib/utils";
 
-type SearchParams = Promise<{ period?: string; month?: string; cashSaved?: string; cashError?: string; edit?: string }>;
-type CashRow = { id: string; transaction_type: "INCOME" | "EXPENSE"; transaction_date: string; amount: number | string; category: string; description: string; receipt_path: string | null; created_at: string };
+type SearchParams = Promise<{ period?: string; month?: string; cashSaved?: string; cashError?: string; edit?: string; tambah?: string }>;
+type CashRow = { id: string; transaction_type: "INCOME" | "EXPENSE"; transaction_date: string; amount: number | string; category: string; description: string; receipt_path: string | null; created_at: string; sewing_order_id: string | null };
 
 function dateKey(date: Date) { return date.toISOString().slice(0, 10); }
 
@@ -42,7 +42,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const range = periodRange(today, period, month);
 
   let paymentsQuery = supabase.from("payments").select("id,amount_received,paid_at,created_at,bookings(booking_code,profiles(full_name),class_themes(title))").eq("status", "VERIFIED").order("paid_at", { ascending: false });
-  let cashQuery = supabase.from("cash_transactions").select("id,transaction_type,transaction_date,amount,category,description,receipt_path,created_at").order("transaction_date", { ascending: false }).order("created_at", { ascending: false });
+  let cashQuery = supabase.from("cash_transactions").select("id,transaction_type,transaction_date,amount,category,description,receipt_path,created_at,sewing_order_id").order("transaction_date", { ascending: false }).order("created_at", { ascending: false });
   if (range.start && range.end) {
     paymentsQuery = paymentsQuery.gte("paid_at", `${range.start}T00:00:00+07:00`).lte("paid_at", `${range.end}T23:59:59.999+07:00`);
     cashQuery = cashQuery.gte("transaction_date", range.start).lte("transaction_date", range.end);
@@ -53,21 +53,29 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     date: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date(payment.paid_at || payment.created_at)),
     createdAt: payment.paid_at || payment.created_at, type: "INCOME" as const, category: "Kursus",
     description: `${payment.bookings?.profiles?.full_name || "Member"} · ${payment.bookings?.class_themes?.title || payment.bookings?.booking_code || "Pembayaran kursus"}`,
-    amount: Number(payment.amount_received), source: "Pembayaran otomatis", receipt: false,
+    amount: Number(payment.amount_received), source: "Pembayaran otomatis", receipt: false, editable: false,
   }));
-  const manualTransactions = ((cash.data || []) as CashRow[]).map((row) => ({ id: row.id, originalId: row.id, date: row.transaction_date, createdAt: row.created_at, type: row.transaction_type, category: row.category, description: row.description, amount: Number(row.amount), source: row.receipt_path ? "Struk" : "Manual", receipt: Boolean(row.receipt_path) }));
+  const manualTransactions = ((cash.data || []) as CashRow[]).map((row) => ({
+    id: row.id, originalId: row.id, date: row.transaction_date, createdAt: row.created_at,
+    type: row.transaction_type, category: row.category, description: row.description, amount: Number(row.amount),
+    source: row.sewing_order_id ? "Order Jahit" : row.receipt_path ? "Struk" : "Manual",
+    receipt: Boolean(row.receipt_path), editable: !row.sewing_order_id,
+  }));
   const transactions = [...paymentTransactions, ...manualTransactions].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
-  const editing = manualTransactions.find((transaction) => transaction.id === params.edit);
+  const editing = manualTransactions.find((transaction) => transaction.editable && transaction.id === params.edit);
   const listHref = `/admin/transaksi?period=${period}&month=${month}`;
   const savedMessage = params.cashSaved === "deleted" ? "Transaksi berhasil dihapus."
     : params.cashSaved === "edited" ? "Perubahan transaksi berhasil disimpan." : "Transaksi berhasil disimpan.";
 
   return <section id="transaksi" className="scroll-mt-6">
     <PageHeader eyebrow="Keuangan" title="Transaksi" description="Catat pemasukan dan pengeluaran, serta periksa pembayaran kursus yang masuk otomatis." />
-    {(params.cashSaved || params.cashError) && <div role="status" className={`mb-5 rounded-2xl border px-4 py-3 text-sm ${params.cashError ? "border-red-200 bg-red-50 text-red-700" : "border-green-200 bg-green-50 text-green-700"}`}>{params.cashError || savedMessage}</div>}
-    <Card id="tambah" className="scroll-mt-16"><CardContent className="p-6">
-      {editing ? <>
-        <h2 className="mb-4 font-serif text-xl font-bold">Edit transaksi</h2>
+    {(payments.error || cash.error) && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">Sebagian transaksi belum dapat dimuat.</p>}
+    {params.cashSaved && <p role="status" className="mb-5 rounded-xl bg-green-50 p-4 text-sm text-green-700">{savedMessage}</p>}
+    {params.cashError && !editing && <RouteModal title="Peringatan" closeHref={listHref}>
+      <p role="alert" className="text-sm">{params.cashError}</p>
+    </RouteModal>}
+    {editing && <RouteModal key={editing.id} title="Edit transaksi" closeHref={listHref}>
+        {params.cashError && <p role="alert" className="mb-4 text-sm text-danger">{params.cashError}</p>}
         <form key={editing.id} action={updateCashTransactionAction} className="grid gap-4 sm:grid-cols-2">
           <input type="hidden" name="transactionId" value={editing.id} />
           <input type="hidden" name="period" value={period} />
@@ -86,11 +94,10 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             <SubmitButton>Simpan perubahan</SubmitButton>
           </div>
         </form>
-      </> : <>
-        <div className="mb-5"><h2 className="font-serif text-xl font-bold">Tambah transaksi</h2><p className="mt-1 text-sm text-muted">Isi manual atau pilih foto struk. OCR akan berjalan otomatis setelah foto dipilih.</p></div>
-        <CashTransactionForm today={today}/>
-      </>}
-    </CardContent></Card>
+    </RouteModal>}
+    {params.tambah === "1" && !editing && !params.cashError && <RouteModal title="Tambah transaksi" closeHref={listHref}>
+      <CashTransactionForm today={today} period={period} month={month} />
+    </RouteModal>}
 
     <div className="mt-6 overflow-hidden rounded-3xl border bg-white soft-shadow">
       <div className="flex flex-col gap-3 border-b p-5 lg:flex-row lg:items-end lg:justify-between">
@@ -98,6 +105,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <div className="flex flex-wrap items-center gap-2">
           {[["week", "Minggu ini"], ["month", "Bulanan"], ["all", "Semua"]].map(([value, label]) => <Link key={value} href={`/admin/transaksi?period=${value}${value === "month" ? `&month=${month}` : ""}#transaksi`} className={`rounded-full border px-4 py-2 text-xs font-semibold ${period === value ? "border-primary bg-primary text-white" : "bg-white hover:bg-cream"}`}>{label}</Link>)}
           {period === "month" && <MonthFilter month={month} />}
+          <Button asChild size="sm"><Link href={`${listHref}&tambah=1`} scroll={false}><Plus className="size-4" />Tambah Transaksi</Link></Button>
         </div>
       </div>
       <div className="overflow-x-auto"><table className="w-full min-w-[780px] text-left text-sm"><thead className="bg-cream text-xs text-muted"><tr>{["Tanggal", "Keterangan", "Kategori", "Sumber", "Masuk", "Keluar", "Bukti", "Aksi"].map((heading) => <th className="p-4" key={heading}>{heading}</th>)}</tr></thead><tbody>
@@ -109,9 +117,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           <td className="p-4 font-semibold text-success">{transaction.type === "INCOME" ? formatRupiah(transaction.amount) : "—"}</td>
           <td className="p-4 font-semibold text-red-600">{transaction.type === "EXPENSE" ? formatRupiah(transaction.amount) : "—"}</td>
           <td className="p-4">{transaction.receipt ? <a href={`/admin/receipts/${transaction.originalId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary"><Paperclip className="size-4"/>Buka</a> : "—"}</td>
-          <td className="px-2 py-1">{transaction.id === transaction.originalId && <div className="flex items-center">
+          <td className="px-2 py-1">{transaction.editable && <div className="flex items-center">
             <Button asChild variant="ghost" size="icon" className="size-11 text-primary">
-              <Link href={`${listHref}&edit=${transaction.id}#tambah`} prefetch={false} aria-label="Edit transaksi" title="Edit transaksi">
+              <Link href={`${listHref}&edit=${transaction.id}`} scroll={false} prefetch={false} aria-label="Edit transaksi" title="Edit transaksi">
                 <Pencil className="size-4" aria-hidden="true" />
               </Link>
             </Button>
