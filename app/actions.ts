@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser, requireAdmin, requireMember } from "@/lib/auth";
@@ -206,7 +207,76 @@ export async function verifyPaymentAction(formData: FormData) {
   });
   const bookingId = String(formData.get("bookingId"));
   if (error) redirect(`/admin/pendaftaran/${bookingId}?error=${encodeURIComponent(error.message)}`);
-  revalidatePath("/admin"); revalidatePath("/admin/pendaftaran"); redirect(`/admin/pendaftaran/${bookingId}?saved=1`);
+  revalidatePath("/admin");
+  revalidatePath("/admin/transaksi");
+  revalidatePath("/admin/laporan");
+  revalidatePath("/admin/pendaftaran");
+  redirect(`/admin/pendaftaran/${bookingId}?saved=1`);
+}
+
+function cashTransactionList(formData: FormData) {
+  const period = formData.get("period");
+  const month = formData.get("month");
+  const params = new URLSearchParams();
+  if (period === "week" || period === "month" || period === "all") params.set("period", period);
+  if (typeof month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(month)) params.set("month", month);
+  return params;
+}
+
+function finishCashTransaction(formData: FormData, status: string, error?: string): never {
+  const params = cashTransactionList(formData);
+  if (error) {
+    params.set("cashError", error);
+    if (status === "edited") params.set("edit", String(formData.get("transactionId") || ""));
+  } else {
+    params.set("cashSaved", status);
+    for (const path of ["/admin", "/admin/transaksi", "/admin/laporan"]) revalidatePath(path);
+  }
+  redirect(`/admin/transaksi?${params}#transaksi`);
+}
+
+export async function updateCashTransactionAction(formData: FormData) {
+  await requireAdmin();
+  const id = z.uuid().safeParse(formData.get("transactionId"));
+  const transaction = z.object({
+    transaction_type: z.enum(["INCOME", "EXPENSE"]),
+    transaction_date: z.iso.date(),
+    amount: z.coerce.number().min(0.01).max(9999999999),
+    category: z.string().trim().min(2).max(50),
+    description: z.string().trim().min(2).max(200),
+  }).safeParse({
+    transaction_type: formData.get("transactionType"),
+    transaction_date: formData.get("transactionDate"),
+    amount: formData.get("amount"),
+    category: formData.get("category"),
+    description: formData.get("description"),
+  });
+  if (!id.success || !transaction.success) finishCashTransaction(formData, "edited", "Data transaksi belum valid.");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("cash_transactions")
+    .update(transaction.data).eq("id", id.data).select("id").maybeSingle();
+  if (error || !data) finishCashTransaction(formData, "edited", "Perubahan transaksi belum berhasil disimpan.");
+  finishCashTransaction(formData, "edited");
+}
+
+export async function deleteCashTransactionAction(formData: FormData) {
+  await requireAdmin();
+  const id = z.uuid().safeParse(formData.get("transactionId"));
+  if (!id.success) finishCashTransaction(formData, "deleted", "ID transaksi tidak valid.");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("cash_transactions")
+    .delete().eq("id", id.data).select("receipt_path").maybeSingle();
+  if (error || !data) finishCashTransaction(formData, "deleted", "Transaksi tidak ditemukan atau belum berhasil dihapus.");
+  if (data.receipt_path) {
+    const { error: receiptError } = await supabase.storage.from("cash-receipts").remove([data.receipt_path]);
+    if (receiptError) {
+      for (const path of ["/admin", "/admin/transaksi", "/admin/laporan"]) revalidatePath(path);
+      finishCashTransaction(formData, "deleted", "Transaksi sudah dihapus, tetapi file bukti belum terhapus dari penyimpanan.");
+    }
+  }
+  finishCashTransaction(formData, "deleted");
 }
 
 export async function saveCashTransactionAction(formData: FormData) {

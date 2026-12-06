@@ -16,7 +16,9 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  // Refresh cookies when needed. Pages and actions still verify identity
+  // with getUser(); never authorize a request using the session cookie alone.
+  await supabase.auth.getSession();
   return response;
 }
 
