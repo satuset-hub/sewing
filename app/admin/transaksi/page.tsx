@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Paperclip, Pencil, Plus } from "lucide-react";
+import { Paperclip, Pencil } from "lucide-react";
 import { updateCashTransactionAction } from "@/app/actions";
-import { CashTransactionForm } from "@/components/admin/cash-transaction-form";
+import { CashTransactionModal } from "@/components/admin/cash-transaction-form";
 import { DeleteCashTransaction } from "@/components/admin/delete-cash-transaction";
 import { MonthFilter } from "@/components/admin/month-filter";
 import { PageHeader } from "@/components/shared/page-header";
-import { ModalButton, RouteModal } from "@/components/ui/modal";
+import { RouteModal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SubmitButton } from "@/components/shared/submit-button";
@@ -98,9 +98,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           </div>
         </form>
     </RouteModal>}
-    {params.tambah === "1" && !editing && !params.cashError && <RouteModal title="Tambah transaksi" closeHref={listHref}>
-      <CashTransactionForm today={today} period={period} month={month} />
-    </RouteModal>}
+    {params.tambah === "1" && !editing && !params.cashError &&
+      <CashTransactionModal today={today} period={period} month={month} closeHref={listHref} />}
 
     <div className="mt-6 overflow-hidden rounded-3xl border bg-white soft-shadow">
       <div className="flex flex-col gap-3 border-b p-5 lg:flex-row lg:items-end lg:justify-between">
@@ -108,9 +107,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <div className="flex flex-wrap items-center gap-2">
           {[["week", "Minggu ini"], ["month", "Bulanan"], ["all", "Semua"]].map(([value, label]) => <Link key={value} href={`/admin/transaksi?period=${value}${value === "month" ? `&month=${month}` : ""}#transaksi`} className={`rounded-full border px-4 py-2 text-xs font-semibold ${period === value ? "border-primary bg-primary text-white" : "bg-white hover:bg-cream"}`}>{label}</Link>)}
           {period === "month" && <MonthFilter month={month} />}
-          <ModalButton key={params.addResult} size="sm" title="Tambah transaksi" label="Tambah Transaksi" icon={<Plus className="size-4" />}>
-            <CashTransactionForm today={today} period={period} month={month} />
-          </ModalButton>
+          <CashTransactionModal key={params.addResult} today={today} period={period} month={month} />
         </div>
       </div>
       <div className="overflow-x-auto"><table className="w-full min-w-[780px] text-left text-sm"><thead className="bg-cream text-xs text-muted"><tr>{["Tanggal", "Keterangan", "Kategori", "Sumber", "Masuk", "Keluar", "Bukti", "Aksi"].map((heading) => <th className="p-4" key={heading}>{heading}</th>)}</tr></thead><tbody>

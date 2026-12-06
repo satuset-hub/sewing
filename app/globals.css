@@ -59,13 +59,23 @@ details[open] > summary { color: var(--color-primary); }
 
 .modal-form-grid input[type="date"] {
   box-sizing: border-box;
-  width: 100%;
-  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  inline-size: 16rem;
   max-inline-size: 100%;
+  padding-block: 0;
+  line-height: 1.25rem;
+}
+
+.modal-form-grid input[type="date"]::-webkit-datetime-edit {
+  display: flex;
+  align-items: center;
+  padding-block: 0;
 }
 
 .modal-form-grid input[type="date"]::-webkit-date-and-time-value {
   min-width: 0;
+  margin-block: 0;
   text-align: start;
 }
 

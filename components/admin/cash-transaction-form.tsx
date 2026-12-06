@@ -1,15 +1,40 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, FolderOpen, Save, Upload } from "lucide-react";
+import { Camera, FolderOpen, Plus, Save, Upload } from "lucide-react";
 import { getCashTransactionCategories, saveCashTransactionAction } from "@/app/actions";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ModalButton, RouteModal } from "@/components/ui/modal";
 import { extractReceiptFields } from "@/lib/receipt-ocr";
 
-export function CashTransactionForm({ today, period, month }: { today: string; period: string; month: string }) {
+type CashFormProps = { today: string; period: string; month: string };
+type TransactionType = "INCOME" | "EXPENSE";
+
+export function CashTransactionModal({ closeHref, ...props }: CashFormProps & { closeHref?: string }) {
+  const [transactionType, setTransactionType] = useState<TransactionType>("EXPENSE");
+  const actions = <div role="group" aria-label="Jenis transaksi" className="flex gap-1 sm:gap-2">
+    <Button type="button" size="sm" aria-pressed={transactionType === "INCOME"} onClick={() => setTransactionType("INCOME")}
+      className={`h-10 px-2.5 sm:px-4 ${transactionType === "INCOME" ? "bg-green-700 text-white hover:bg-green-800" : "border border-green-200 bg-green-50 text-green-800 hover:bg-green-100"}`}>
+      Masuk
+    </Button>
+    <Button type="button" size="sm" aria-pressed={transactionType === "EXPENSE"} onClick={() => setTransactionType("EXPENSE")}
+      className={`h-10 px-2.5 sm:px-4 ${transactionType === "EXPENSE" ? "bg-red-700 text-white hover:bg-red-800" : "border border-red-200 bg-red-50 text-red-800 hover:bg-red-100"}`}>
+      Keluar
+    </Button>
+  </div>;
+  const form = <CashTransactionForm {...props} transactionType={transactionType} />;
+  return closeHref
+    ? <RouteModal title="Tambah Transaksi" closeHref={closeHref} headerActions={actions}>{form}</RouteModal>
+    : <ModalButton size="sm" title="Tambah Transaksi" label="Tambah Transaksi"
+        icon={<Plus className="size-4" />} headerActions={actions} onOpen={() => setTransactionType("EXPENSE")}>
+        {form}
+      </ModalButton>;
+}
+
+function CashTransactionForm({ today, period, month, transactionType }: CashFormProps & { transactionType: TransactionType }) {
   const formRef = useRef<HTMLFormElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -17,7 +42,6 @@ export function CashTransactionForm({ today, period, month }: { today: string; p
   const [uploadMenuOpen, setUploadMenuOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState("");
   const [scanMessage, setScanMessage] = useState("");
-  const [transactionType, setTransactionType] = useState<"INCOME" | "EXPENSE">("EXPENSE");
   const [categories, setCategories] = useState<string[]>([]);
   const [category, setCategory] = useState("");
   const [customCategory, setCustomCategory] = useState(false);
@@ -83,16 +107,6 @@ export function CashTransactionForm({ today, period, month }: { today: string; p
     <input type="hidden" name="period" value={period} />
     <input type="hidden" name="month" value={month} />
     <input type="hidden" name="transactionType" value={transactionType} />
-    <div role="group" aria-label="Jenis transaksi" className="modal-form-wide flex justify-end gap-2">
-      <Button type="button" aria-pressed={transactionType === "INCOME"} onClick={() => setTransactionType("INCOME")}
-        className={transactionType === "INCOME" ? "bg-green-700 text-white hover:bg-green-800" : "border border-green-200 bg-green-50 text-green-800 hover:bg-green-100"}>
-        Masuk
-      </Button>
-      <Button type="button" aria-pressed={transactionType === "EXPENSE"} onClick={() => setTransactionType("EXPENSE")}
-        className={transactionType === "EXPENSE" ? "bg-red-700 text-white hover:bg-red-800" : "border border-red-200 bg-red-50 text-red-800 hover:bg-red-100"}>
-        Keluar
-      </Button>
-    </div>
     <div className="modal-form-wide">
       <Label htmlFor="transactionDate">Tanggal</Label>
       <Input id="transactionDate" name="transactionDate" type="date" defaultValue={today} required />

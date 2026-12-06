@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { Button } from "./button";
 
-export function Modal({ title, children, dialogRef, onClose }: {
+export function Modal({ title, children, dialogRef, onClose, headerActions }: {
   title: string;
   children: ReactNode;
   dialogRef: RefObject<HTMLDialogElement | null>;
   onClose?: () => void;
+  headerActions?: ReactNode;
 }) {
   const titleId = useId();
   const startedOnBackdrop = useRef(false);
@@ -21,19 +22,23 @@ export function Modal({ title, children, dialogRef, onClose }: {
     }}
     className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-visible rounded-2xl border bg-white text-espresso shadow-2xl backdrop:bg-black/45">
     <div className="@container max-h-[89dvh] overflow-y-auto rounded-2xl p-5 sm:p-6">
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <h2 id={titleId} className="font-serif text-xl font-bold">{title}</h2>
-        <Button type="button" variant="ghost" size="icon" aria-label="Tutup" onClick={() => dialogRef.current?.close()}>
-          <X className="size-5" aria-hidden="true" />
-        </Button>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h2 id={titleId} className="min-w-0 font-serif text-lg font-bold sm:text-xl">{title}</h2>
+        <div className="flex shrink-0 items-center gap-1">
+          {headerActions}
+          <Button type="button" variant="ghost" size="icon" aria-label="Tutup" onClick={() => dialogRef.current?.close()}>
+            <X className="size-5" aria-hidden="true" />
+          </Button>
+        </div>
       </div>
       {children}
     </div>
   </dialog>;
 }
 
-export function ModalButton({ title, label, icon, children, size }: {
+export function ModalButton({ title, label, icon, children, size, headerActions, onOpen }: {
   title: string; label: string; icon?: ReactNode; children: ReactNode; size?: "sm" | "default";
+  headerActions?: ReactNode; onOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -46,23 +51,24 @@ export function ModalButton({ title, label, icon, children, size }: {
   return <>
     <Button type="button" size={size} aria-haspopup="dialog" onClick={(event) => {
       triggerRef.current = event.currentTarget;
+      onOpen?.();
       setOpen(true);
     }}>{icon}{label}</Button>
-    {open && <Modal title={title} dialogRef={dialogRef} onClose={() => {
+    {open && <Modal title={title} dialogRef={dialogRef} headerActions={headerActions} onClose={() => {
       setOpen(false);
       triggerRef.current?.focus();
     }}>{children}</Modal>}
   </>;
 }
 
-export function RouteModal({ title, closeHref, children }: { title: string; closeHref: string; children: ReactNode }) {
+export function RouteModal({ title, closeHref, children, headerActions }: { title: string; closeHref: string; children: ReactNode; headerActions?: ReactNode }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
-  return <Modal title={title} dialogRef={dialogRef} onClose={() => router.replace(closeHref, { scroll: false })}>
+  return <Modal title={title} dialogRef={dialogRef} headerActions={headerActions} onClose={() => router.replace(closeHref, { scroll: false })}>
     {children}
   </Modal>;
 }
