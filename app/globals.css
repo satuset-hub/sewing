@@ -41,3 +41,27 @@ details[open] > summary { color: var(--color-primary); }
 .container-page { width: min(100% - 2rem, 72rem); margin-inline: auto; }
 .soft-shadow { box-shadow: 0 12px 35px rgba(67,45,42,.08); }
 .stitch-border { border: 1px dashed rgba(200,93,113,.45); }
+
+.modal-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.modal-form-grid > * { min-width: 0; }
+.modal-form-wide { grid-column: 1 / -1; }
+
+.modal-form-grid :is(input:not([type="file"], [type="hidden"]), select, textarea) {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.modal-form-grid input[type="date"]::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: start;
+}
+
+@container (min-width: 28rem) {
+  .modal-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

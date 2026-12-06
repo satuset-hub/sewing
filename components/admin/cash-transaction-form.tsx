@@ -65,7 +65,7 @@ export function CashTransactionForm({ today, period, month }: { today: string; p
     void scanReceipt(file);
   }
 
-  return <form ref={formRef} action={saveCashTransactionAction} className="grid gap-4 sm:grid-cols-2">
+  return <form ref={formRef} action={saveCashTransactionAction} className="modal-form-grid">
     <input type="hidden" name="period" value={period} />
     <input type="hidden" name="month" value={month} />
     <div>
@@ -80,13 +80,13 @@ export function CashTransactionForm({ today, period, month }: { today: string; p
       <Label htmlFor="category">Kategori</Label><Input id="category" name="category" list="cash-categories" maxLength={50} placeholder="Bahan / Jasa jahit" required />
       <datalist id="cash-categories"><option value="Kursus"/><option value="Jasa jahit"/><option value="Bahan"/><option value="Operasional"/><option value="Gaji / Honor"/><option value="Lainnya"/></datalist>
     </div>
-    <div className="sm:col-span-2"><Label htmlFor="description">Keterangan</Label><Input id="description" name="description" minLength={2} maxLength={200} placeholder="Contoh: Beli benang dan resleting" required /></div>
+    <div className="modal-form-wide"><Label htmlFor="description">Keterangan</Label><Input id="description" name="description" minLength={2} maxLength={200} placeholder="Contoh: Beli benang dan resleting" required /></div>
 
-    <div className="min-w-0 sm:col-span-2">
+    <div className="modal-form-wide">
       <input ref={folderInputRef} name="receipt" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => selectReceipt(event.target.files?.[0], "folder")} />
       <input ref={cameraInputRef} name="receipt" type="file" accept="image/*" capture="environment" className="sr-only" onChange={(event) => selectReceipt(event.target.files?.[0], "camera")} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-h-10 text-xs text-muted">
+        <div className="min-w-0 wrap-anywhere text-xs text-muted">
           {selectedFile && <p className="font-semibold text-espresso">Struk: {selectedFile}</p>}
           <p>{scanMessage || "Foto struk opsional, maksimal 5 MB. OCR berjalan otomatis setelah foto dipilih."}</p>
         </div>

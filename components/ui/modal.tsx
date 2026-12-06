@@ -14,7 +14,7 @@ export function Modal({ title, children, dialogRef, onClose }: {
   const titleId = useId();
   return <dialog ref={dialogRef} onClose={onClose} aria-labelledby={titleId}
     className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-visible rounded-2xl border bg-white text-espresso shadow-2xl backdrop:bg-black/45">
-    <div className="max-h-[89dvh] overflow-y-auto rounded-2xl p-5 sm:p-6">
+    <div className="@container max-h-[89dvh] overflow-y-auto rounded-2xl p-5 sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-4">
         <h2 id={titleId} className="font-serif text-xl font-bold">{title}</h2>
         <Button type="button" variant="ghost" size="icon" aria-label="Tutup" onClick={() => dialogRef.current?.close()}>

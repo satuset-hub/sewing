@@ -76,7 +76,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     </RouteModal>}
     {editing && <RouteModal key={editing.id} title="Edit transaksi" closeHref={listHref}>
         {params.cashError && <p role="alert" className="mb-4 text-sm text-danger">{params.cashError}</p>}
-        <form key={editing.id} action={updateCashTransactionAction} className="grid gap-4 sm:grid-cols-2">
+        <form key={editing.id} action={updateCashTransactionAction} className="modal-form-grid">
           <input type="hidden" name="transactionId" value={editing.id} />
           <input type="hidden" name="period" value={period} />
           <input type="hidden" name="month" value={month} />
@@ -88,8 +88,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           <label className="block min-w-0 text-sm font-semibold">Tanggal<Input className="mt-1 block min-w-0 max-w-full" name="transactionDate" type="date" defaultValue={editing.date} required /></label>
           <label className="text-sm font-semibold">Nominal<Input className="mt-1" name="amount" type="number" min="0.01" max="9999999999" step="0.01" defaultValue={editing.amount} required /></label>
           <label className="text-sm font-semibold">Kategori<Input className="mt-1" name="category" minLength={2} maxLength={50} defaultValue={editing.category} required /></label>
-          <label className="text-sm font-semibold sm:col-span-2">Keterangan<Input className="mt-1" name="description" minLength={2} maxLength={200} defaultValue={editing.description} required /></label>
-          <div className="flex justify-end gap-2 sm:col-span-2">
+          <label className="modal-form-wide text-sm font-semibold">Keterangan<Input className="mt-1" name="description" minLength={2} maxLength={200} defaultValue={editing.description} required /></label>
+          <div className="modal-form-wide flex flex-wrap justify-end gap-2">
             <Button asChild variant="secondary"><Link href={listHref}>Batal</Link></Button>
             <SubmitButton>Simpan perubahan</SubmitButton>
           </div>

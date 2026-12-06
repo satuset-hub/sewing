@@ -28,11 +28,11 @@ export function SewingOrderForm() {
 
   const suggestions = !selected && query && results?.query === query ? results.customers : [];
 
-  return <form action={action} className="grid gap-4 sm:grid-cols-2">
+  return <form action={action} className="modal-form-grid">
     <input type="hidden" name="customerId" value={selected?.id ?? ""} />
-    {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
+    {error && <p role="alert" className="modal-form-wide text-sm text-danger">{error}</p>}
     <div>
-      <label htmlFor="sewing-customer" className="text-sm font-semibold">Nama Customer</label>
+      <label htmlFor="sewing-customer" className="block text-sm font-semibold">Nama Customer</label>
       <Input id="sewing-customer" name="name" className="mt-1" value={name} onChange={(event) => {
         if (selected) setPhone("");
         setSelected(null);
@@ -57,17 +57,17 @@ export function SewingOrderForm() {
     <label className="text-sm font-semibold">Nominal Order (Rp)
       <Input className="mt-1" name="amount" type="number" inputMode="numeric" min={1} max={9999999999} step={1} required />
     </label>
-    <label className="text-sm font-semibold sm:col-span-2">Deskripsi Orderan
+    <label className="modal-form-wide text-sm font-semibold">Deskripsi Orderan
       <textarea className="mt-1 w-full rounded-xl border bg-white p-3" name="description" rows={3} minLength={2} maxLength={1000} required />
     </label>
-    {sewingMeasurementGroups.map(({ title, fields }) => <fieldset key={title} className="min-w-0 border-t pt-3 sm:col-span-2">
+    {sewingMeasurementGroups.map(({ title, fields }) => <fieldset key={title} className="modal-form-wide border-t pt-3">
       <legend className="pr-3 font-semibold">{title} (cm)</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {fields.map(([key, label]) => <label key={key} className="min-w-0 text-sm font-semibold">{label}
+      <div className="modal-form-grid">
+        {fields.map(([key, label]) => <label key={key} className="flex min-w-0 flex-col justify-end text-sm font-semibold">{label}
           <Input className="mt-1" name={key} type="number" inputMode="decimal" min="0.01" max="1000" step="0.01" />
         </label>)}
       </div>
     </fieldset>)}
-    <div className="flex justify-end sm:col-span-2"><SubmitButton>Simpan order</SubmitButton></div>
+    <div className="modal-form-wide flex justify-end"><SubmitButton>Simpan order</SubmitButton></div>
   </form>;
 }
