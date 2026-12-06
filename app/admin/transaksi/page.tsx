@@ -85,7 +85,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
               <option value="INCOME">Uang masuk</option><option value="EXPENSE">Uang keluar</option>
             </select>
           </label>
-          <label className="text-sm font-semibold">Tanggal<Input className="mt-1" name="transactionDate" type="date" defaultValue={editing.date} required /></label>
+          <label className="block min-w-0 text-sm font-semibold">Tanggal<Input className="mt-1 block min-w-0 max-w-full" name="transactionDate" type="date" defaultValue={editing.date} required /></label>
           <label className="text-sm font-semibold">Nominal<Input className="mt-1" name="amount" type="number" min="0.01" max="9999999999" step="0.01" defaultValue={editing.amount} required /></label>
           <label className="text-sm font-semibold">Kategori<Input className="mt-1" name="category" minLength={2} maxLength={50} defaultValue={editing.category} required /></label>
           <label className="text-sm font-semibold sm:col-span-2">Keterangan<Input className="mt-1" name="description" minLength={2} maxLength={200} defaultValue={editing.description} required /></label>

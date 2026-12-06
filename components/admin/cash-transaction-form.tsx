@@ -65,7 +65,7 @@ export function CashTransactionForm({ today, period, month }: { today: string; p
     void scanReceipt(file);
   }
 
-  return <form ref={formRef} action={saveCashTransactionAction} className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+  return <form ref={formRef} action={saveCashTransactionAction} className="grid gap-4 sm:grid-cols-2">
     <input type="hidden" name="period" value={period} />
     <input type="hidden" name="month" value={month} />
     <div>
@@ -74,15 +74,15 @@ export function CashTransactionForm({ today, period, month }: { today: string; p
         <option value="INCOME">Uang masuk</option><option value="EXPENSE">Uang keluar</option>
       </select>
     </div>
-    <div><Label htmlFor="transactionDate">Tanggal</Label><Input id="transactionDate" name="transactionDate" type="date" defaultValue={today} required /></div>
+    <div className="min-w-0"><Label htmlFor="transactionDate">Tanggal</Label><Input className="block min-w-0 max-w-full" id="transactionDate" name="transactionDate" type="date" defaultValue={today} required /></div>
     <div><Label htmlFor="amount">Nominal</Label><Input id="amount" name="amount" type="number" inputMode="numeric" min="1" max="9999999999" step="1" placeholder="Contoh: 150000" required /></div>
     <div>
       <Label htmlFor="category">Kategori</Label><Input id="category" name="category" list="cash-categories" maxLength={50} placeholder="Bahan / Jasa jahit" required />
       <datalist id="cash-categories"><option value="Kursus"/><option value="Jasa jahit"/><option value="Bahan"/><option value="Operasional"/><option value="Gaji / Honor"/><option value="Lainnya"/></datalist>
     </div>
-    <div className="md:col-span-2"><Label htmlFor="description">Keterangan</Label><Input id="description" name="description" minLength={2} maxLength={200} placeholder="Contoh: Beli benang dan resleting" required /></div>
+    <div className="sm:col-span-2"><Label htmlFor="description">Keterangan</Label><Input id="description" name="description" minLength={2} maxLength={200} placeholder="Contoh: Beli benang dan resleting" required /></div>
 
-    <div className="md:col-span-2 xl:col-span-6">
+    <div className="min-w-0 sm:col-span-2">
       <input ref={folderInputRef} name="receipt" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => selectReceipt(event.target.files?.[0], "folder")} />
       <input ref={cameraInputRef} name="receipt" type="file" accept="image/*" capture="environment" className="sr-only" onChange={(event) => selectReceipt(event.target.files?.[0], "camera")} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
